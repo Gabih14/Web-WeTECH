@@ -27,6 +27,7 @@ import {
   type MaterialGroup,
 } from "../utils/materialFilters";
 import { valuesForFacet, type CatalogFacet } from "../utils/catalogFacets";
+import { matchesSearchQuery } from "../utils/productSearch";
 
 interface ColorFilterProps {
   colorGroups: ColorGroup[];
@@ -92,50 +93,6 @@ const normalizeDifficulty = (level: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toUpperCase();
-const normalizeSearchText = (value: string) =>
-  value
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .trim();
-
-const matchesSearchQuery = (product: Product, query: string) => {
-  const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
-  if (terms.length === 0) return true;
-
-  const searchableText = normalizeSearchText(
-    [
-      product.name,
-      product.description,
-      product.observaciones,
-      product.brand,
-      product.line,
-      product.material,
-      product.grupoWeb,
-      product.category,
-      product.subcategory,
-      product.origin,
-      product.difficultyLevel,
-      ...(product.colors?.flatMap((color) => [
-        color.name,
-        color.colorGroup?.name,
-      ]) ?? []),
-      ...(product.weights?.flatMap(({ weight }) => [
-        `${weight} kg`,
-        `${weight}kg`,
-      ]) ?? []),
-      ...(product.materialClassifications?.flatMap((classification) => [
-        classification.material,
-        classification.submaterial,
-        ...(classification.grupoWebValues ?? []),
-      ]) ?? []),
-    ]
-      .filter((value): value is string => typeof value === "string")
-      .join(" "),
-  );
-
-  return terms.every((term) => searchableText.includes(term));
-};
 const SPARE_PARTS_CATEGORY = "REPUESTOS & ACCESORIOS";
 const DIFFICULTY_ORDER = ["PRINCIPIANTE", "INTERMEDIO", "AVANZADO", "EXPERTO"];
 const LINE_ORDER = ["PREMIUM", "ESTANDAR", "BASICO"];
