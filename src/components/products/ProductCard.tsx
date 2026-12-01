@@ -116,8 +116,6 @@ export function ProductCard({
           label: hasStockInOtherColor ? "Sin stock en este color" : "Sin stock",
           color: "text-red-500",
         }
-      : availableStock <= 5
-      ? { label: `Últimas ${availableStock}`, color: "text-amber-500" }
       : { label: "En stock", color: "text-emerald-600" };
 
   // ── Effects ───────────────────────────────────────────────────────────────
@@ -338,9 +336,9 @@ export function ProductCard({
                         className="w-3.5 h-3.5 border-gray-200 flex-shrink-0"
                       />
                       <span className="truncate text-gray-700">{color.name}</span>
-                      <span className="ml-auto text-gray-400 tabular-nums">
-                        {isColorDisabled ? "Sin stock" : `(${stock})`}
-                      </span>
+                      {isColorDisabled && (
+                        <span className="ml-auto text-gray-400">Sin stock</span>
+                      )}
                     </button>
                   );
                 })}

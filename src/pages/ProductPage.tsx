@@ -707,9 +707,11 @@ export function ProductPage() {
                               className="h-4 w-4 border-gray-300"
                             />
                             <span className="text-gray-700">{color.name}</span>
-                            <span className="ml-auto text-xs text-gray-500">
-                              {disabledByStock ? "Sin stock" : `(${stock})`}
-                            </span>
+                            {disabledByStock && (
+                              <span className="ml-auto text-xs text-gray-500">
+                                Sin stock
+                              </span>
+                            )}
                           </button>
                         );
                       })}
