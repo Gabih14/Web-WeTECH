@@ -32,6 +32,7 @@ import {
 import type { FacturaTipo } from "../../utils/invoice";
 
 import {
+  ApiError,
   CouponValidationApiError,
   fetchClienteByCuit,
   isCouponValidationFailure,
@@ -167,11 +168,18 @@ export default function Checkout() {
   const [checkoutPasswordError, setCheckoutPasswordError] = useState("");
   const [isClienteLookupLoading, setIsClienteLookupLoading] = useState(false);
   const [clienteLookupCuit, setClienteLookupCuit] = useState("");
-  const [hasPrefilledClienteData, setHasPrefilledClienteData] = useState(false);
-  const [isPrefilledClienteEditing, setIsPrefilledClienteEditing] = useState(false);
   const [prefilledClienteNotice, setPrefilledClienteNotice] = useState("");
+  const [clienteEmailHint, setClienteEmailHint] = useState<string | null>(null);
+  const [clienteTelefonoHint, setClienteTelefonoHint] = useState<string | null>(null);
+  const [clienteLookupMessage, setClienteLookupMessage] = useState("");
+  const [clienteRetryAt, setClienteRetryAt] = useState<number | null>(null);
+  const [isClienteRetryReady, setIsClienteRetryReady] = useState(true);
   const checkoutInFlightRef = useRef(false);
   const clienteLookupRequestRef = useRef(0);
+  const clienteLookupInFlightRef = useRef<string | null>(null);
+  const clienteReferenciaRef = useRef<{ cuit: string; value: string } | null>(null);
+  const formDataRef = useRef(formData);
+  formDataRef.current = formData;
 
   // Estados para el wizard de pasos
   const [currentStep, setCurrentStep] = useState(1);
@@ -192,14 +200,8 @@ export default function Checkout() {
   const documentType = getDocumentType(formData.cuit);
   const showCuitHelp = formData.cuit.trim().length > 0 && !isCuitValid;
   const normalizedFormCuit = normalizeCuitCuil(formData.cuit);
-  const isClienteLookupPending =
-    isCuitValid && clienteLookupCuit !== normalizedFormCuit;
-  const areCheckoutFieldsDisabled =
-    !isCuitValid || isClienteLookupLoading || isClienteLookupPending;
-  const arePrefilledClienteFieldsLocked =
-    hasPrefilledClienteData && !isPrefilledClienteEditing;
-  const areEditableCheckoutFieldsDisabled =
-    areCheckoutFieldsDisabled || arePrefilledClienteFieldsLocked;
+  const areCheckoutFieldsDisabled = !isCuitValid;
+  const areEditableCheckoutFieldsDisabled = areCheckoutFieldsDisabled;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -787,8 +789,14 @@ export default function Checkout() {
         : value;
 
     if (name === "cuit") {
-      setHasPrefilledClienteData(false);
-      setIsPrefilledClienteEditing(false);
+      clienteLookupRequestRef.current += 1;
+      clienteReferenciaRef.current = null;
+      setClienteEmailHint(null);
+      setClienteTelefonoHint(null);
+      setClienteLookupMessage("");
+      setClienteRetryAt(null);
+      setIsClienteRetryReady(true);
+      setClienteLookupCuit("");
       setPrefilledClienteNotice("");
     }
 
@@ -811,17 +819,42 @@ export default function Checkout() {
     });
   };
 
+  useEffect(() => {
+    if (!clienteRetryAt) return;
+
+    const remaining = clienteRetryAt - Date.now();
+    if (remaining <= 0) {
+      setIsClienteRetryReady(true);
+      return;
+    }
+
+    setIsClienteRetryReady(false);
+    const timer = window.setTimeout(() => setIsClienteRetryReady(true), remaining);
+    return () => window.clearTimeout(timer);
+  }, [clienteRetryAt]);
+
   const lookupClienteByCuit = useCallback(async (cuit: string) => {
+    if (clienteLookupInFlightRef.current === cuit) return;
+
     const requestId = clienteLookupRequestRef.current + 1;
     clienteLookupRequestRef.current = requestId;
+    clienteLookupInFlightRef.current = cuit;
+    const formAtRequestStart = formDataRef.current;
     setIsClienteLookupLoading(true);
+    setClienteLookupMessage("");
+    setClienteRetryAt(null);
 
-    const clienteData = await fetchClienteByCuit(cuit);
-    if (clienteLookupRequestRef.current !== requestId) return;
+    try {
+      const clienteData = await fetchClienteByCuit(cuit);
+      if (
+        clienteLookupRequestRef.current !== requestId ||
+        normalizeCuitCuil(formDataRef.current.cuit) !== cuit
+      ) return;
 
-    setClienteLookupCuit(cuit);
-    //console.log("Datos del cliente obtenidos por CUIT:", clienteData);
-    if (clienteData) {
+      setClienteLookupCuit(cuit);
+      setClienteEmailHint(clienteData.emailHint);
+      setClienteTelefonoHint(clienteData.telefonoHint);
+      clienteReferenciaRef.current = { cuit, value: clienteData.referencia };
       const fetchedDocumentType = getDocumentType(cuit);
       const fetchedPersonalName = splitPersonalNameFromRazonSocial(
         clienteData.nombre
@@ -833,55 +866,83 @@ export default function Checkout() {
       const prefilledClienteLabel =
         prefilledClienteName || "este cliente";
 
-      setFormData((prev) => ({
-        ...prev,
-        name:
-          fetchedDocumentType === "cuit" && clienteData.nombre
-            ? clienteData.nombre
-            : prev.name,
-        firstName:
-          fetchedDocumentType === "cuil" && fetchedPersonalName.firstName
-            ? fetchedPersonalName.firstName
-            : prev.firstName,
-        lastName:
-          fetchedDocumentType === "cuil" && fetchedPersonalName.lastName
-            ? fetchedPersonalName.lastName
-            : prev.lastName,
-        email: clienteData.email ? clienteData.email : prev.email,
-        phone: clienteData.telefono
-          ? stripArgentinaMobilePrefix(clienteData.telefono) || prev.phone
-          : prev.phone,
-        // Autocompletar dirección SIEMPRE
-        street: clienteData.calle ? clienteData.calle : prev.street,
-        number: clienteData.numero,
-        addressWithoutNumber: !clienteData.numero,
-        city: clienteData.ciudad ? clienteData.ciudad : prev.city,
-        postalCode: clienteData.codigo_postal
-          ? clienteData.codigo_postal
-          : prev.postalCode,
-        observaciones: clienteData.observaciones ? clienteData.observaciones : prev.observaciones,
-        // Facturación se autocompleta siempre
-        billingStreet: clienteData.calle
-          ? clienteData.calle
-          : prev.billingStreet,
-        billingNumber: clienteData.numero,
-        billingCity: clienteData.ciudad ? clienteData.ciudad : prev.billingCity,
-        billingPostalCode: clienteData.codigo_postal
-          ? clienteData.codigo_postal
-          : prev.billingPostalCode,
-      }));
-      setHasPrefilledClienteData(true);
-      setIsPrefilledClienteEditing(false);
+      setFormData((prev) => {
+        if (normalizeCuitCuil(prev.cuit) !== cuit) return prev;
+        const unchanged = (field: keyof typeof formAtRequestStart) =>
+          prev[field] === formAtRequestStart[field];
+
+        return {
+          ...prev,
+          name: unchanged("name") && fetchedDocumentType === "cuit" && clienteData.nombre
+            ? clienteData.nombre : prev.name,
+          firstName: unchanged("firstName") && fetchedDocumentType === "cuil" && fetchedPersonalName.firstName
+            ? fetchedPersonalName.firstName : prev.firstName,
+          lastName: unchanged("lastName") && fetchedDocumentType === "cuil" && fetchedPersonalName.lastName
+            ? fetchedPersonalName.lastName : prev.lastName,
+          street: unchanged("street") && clienteData.calle ? clienteData.calle : prev.street,
+          number: unchanged("number") && clienteData.numero ? clienteData.numero : prev.number,
+          addressWithoutNumber:
+            unchanged("addressWithoutNumber") && unchanged("number") && clienteData.calle
+              ? !clienteData.numero
+              : prev.addressWithoutNumber,
+          city: unchanged("city") && clienteData.ciudad ? clienteData.ciudad : prev.city,
+          postalCode: unchanged("postalCode") && clienteData.codigoPostal
+            ? clienteData.codigoPostal : prev.postalCode,
+          billingStreet: unchanged("billingStreet") && clienteData.calle
+            ? clienteData.calle : prev.billingStreet,
+          billingNumber: unchanged("billingNumber") && clienteData.numero
+            ? clienteData.numero : prev.billingNumber,
+          billingCity: unchanged("billingCity") && clienteData.ciudad
+            ? clienteData.ciudad : prev.billingCity,
+          billingPostalCode: unchanged("billingPostalCode") && clienteData.codigoPostal
+            ? clienteData.codigoPostal : prev.billingPostalCode,
+        };
+      });
       setPrefilledClienteNotice(
-        `Información precargada para ${prefilledClienteLabel}. Seguimos al método de pago para que termines más rápido.`
+        `Información precargada para ${prefilledClienteLabel}. Podés revisar o editar todos los campos.`
       );
-      setCurrentStep((step) => (step === 1 ? 2 : step));
-    } else {
-      setHasPrefilledClienteData(false);
-      setIsPrefilledClienteEditing(false);
+    } catch (lookupError) {
+      if (
+        clienteLookupRequestRef.current !== requestId ||
+        normalizeCuitCuil(formDataRef.current.cuit) !== cuit
+      ) return;
+
+      setClienteLookupCuit(cuit);
       setPrefilledClienteNotice("");
+      setClienteEmailHint(null);
+      setClienteTelefonoHint(null);
+      clienteReferenciaRef.current = null;
+
+      if (lookupError instanceof ApiError && lookupError.status === 404) {
+        setClienteLookupMessage(
+          "No encontramos datos para este CUIT. Podés completar todos los campos manualmente."
+        );
+      } else if (lookupError instanceof ApiError && lookupError.status === 429) {
+        const retryAfter = lookupError.retryAfter;
+        const seconds = retryAfter ? Number(retryAfter) : Number.NaN;
+        const retryAt = Number.isFinite(seconds)
+          ? Date.now() + Math.max(0, seconds) * 1000
+          : retryAfter
+            ? Date.parse(retryAfter)
+            : Number.NaN;
+        setClienteRetryAt(Number.isFinite(retryAt) ? retryAt : null);
+        setIsClienteRetryReady(!Number.isFinite(retryAt) || retryAt <= Date.now());
+        setClienteLookupMessage(
+          "Se alcanzó el límite de consultas. Podés seguir manualmente o reintentar cuando esté habilitado."
+        );
+      } else {
+        setClienteLookupMessage(
+          "No pudimos consultar los datos. Conservamos lo que escribiste y podés continuar manualmente."
+        );
+      }
+    } finally {
+      if (clienteLookupInFlightRef.current === cuit) {
+        clienteLookupInFlightRef.current = null;
+      }
+      if (clienteLookupRequestRef.current === requestId) {
+        setIsClienteLookupLoading(false);
+      }
     }
-    setIsClienteLookupLoading(false);
   }, []);
 
   useEffect(() => {
@@ -891,8 +952,6 @@ export default function Checkout() {
       clienteLookupRequestRef.current += 1;
       setClienteLookupCuit("");
       setIsClienteLookupLoading(false);
-      setHasPrefilledClienteData(false);
-      setIsPrefilledClienteEditing(false);
       setPrefilledClienteNotice("");
       return;
     }
@@ -943,6 +1002,13 @@ export default function Checkout() {
       return;
     }
 
+    void lookupClienteByCuit(cuit);
+  };
+
+  const retryClienteLookup = () => {
+    const cuit = normalizeCuitCuil(formData.cuit);
+    if (!isValidCuitCuil(cuit) || !isClienteRetryReady) return;
+    setClienteLookupCuit("");
     void lookupClienteByCuit(cuit);
   };
 
@@ -1072,13 +1138,18 @@ export default function Checkout() {
             formData={formData}
             handleInputChange={handleInputChange}
             handleCuitBlur={handleCuitBlur}
-            isCuitValid={isCuitValid}
             documentType={documentType}
             showCuitHelp={showCuitHelp}
             arePersonalFieldsDisabled={areEditableCheckoutFieldsDisabled}
             isClienteLookupLoading={isClienteLookupLoading}
-            isPrefilledClienteLocked={arePrefilledClienteFieldsLocked}
-            onEditPrefilledCliente={() => setIsPrefilledClienteEditing(true)}
+            isPrefilledClienteLocked={false}
+            onEditPrefilledCliente={() => undefined}
+            emailHint={clienteEmailHint}
+            phoneHint={clienteTelefonoHint}
+            lookupMessage={clienteLookupMessage}
+            showRetryLookup={clienteLookupMessage.startsWith("Se alcanzó")}
+            canRetryLookup={isClienteRetryReady}
+            onRetryLookup={retryClienteLookup}
           />
         );
       case 2:
@@ -1183,8 +1254,8 @@ export default function Checkout() {
             setConfirmedAddress={setConfirmedAddress}
             setConfirmedAddressLink={setConfirmedAddressLink}
             areAddressFieldsDisabled={areEditableCheckoutFieldsDisabled}
-            isPrefilledAddressLocked={arePrefilledClienteFieldsLocked}
-            onEditPrefilledAddress={() => setIsPrefilledClienteEditing(true)}
+            isPrefilledAddressLocked={false}
+            onEditPrefilledAddress={() => undefined}
           />
         );
       case 4:

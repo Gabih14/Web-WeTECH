@@ -20,26 +20,36 @@ type Props = {
   };
   handleInputChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   handleCuitBlur?: () => void;
-  isCuitValid: boolean;
   documentType: DocumentType | null;
   showCuitHelp: boolean;
   arePersonalFieldsDisabled: boolean;
   isClienteLookupLoading: boolean;
   isPrefilledClienteLocked: boolean;
   onEditPrefilledCliente: () => void;
+  emailHint: string | null;
+  phoneHint: string | null;
+  lookupMessage: string;
+  showRetryLookup: boolean;
+  canRetryLookup: boolean;
+  onRetryLookup: () => void;
 };
 
 export const CheckoutPersonal = ({
   formData,
   handleInputChange,
   handleCuitBlur,
-  isCuitValid,
   documentType,
   showCuitHelp,
   arePersonalFieldsDisabled,
   isClienteLookupLoading,
   isPrefilledClienteLocked,
   onEditPrefilledCliente,
+  emailHint,
+  phoneHint,
+  lookupMessage,
+  showRetryLookup,
+  canRetryLookup,
+  onRetryLookup,
 }: Props) => {
   const completeCuilName = `${formData.firstName} ${formData.lastName}`;
   const isNameIncomplete =
@@ -129,6 +139,21 @@ export const CheckoutPersonal = ({
                 No conozco mi cuit/cuil
               </a>
             </p>
+          )}
+          {lookupMessage && (
+            <div className="mt-2 flex items-center justify-between gap-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900" role="status">
+              <span>{lookupMessage}</span>
+              {showRetryLookup && (
+                <button
+                  type="button"
+                  onClick={onRetryLookup}
+                  disabled={!canRetryLookup || isClienteLookupLoading}
+                  className="shrink-0 font-medium underline disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Reintentar
+                </button>
+              )}
+            </div>
           )}
         </div>
 
@@ -222,6 +247,9 @@ export const CheckoutPersonal = ({
             disabled={arePersonalFieldsDisabled}
             className="mt-1 p-1 block w-full rounded-md border-2 border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
           />
+          {emailHint && (
+            <p className="mt-1 text-xs text-gray-500">Email registrado: {emailHint}</p>
+          )}
         </div>
         <div>
           <label
@@ -252,6 +280,9 @@ export const CheckoutPersonal = ({
           <p id="phone-help" className="mt-1 text-xs text-gray-500">
             Completa codigo de area + numero, sin 0 ni 15, espacios ni guiones.
           </p>
+          {phoneHint && (
+            <p className="mt-1 text-xs text-gray-500">Teléfono registrado: {phoneHint}</p>
+          )}
         </div>
         {/*
           TODO: Reactivar facturacion cuando se implemente el flujo completo.
