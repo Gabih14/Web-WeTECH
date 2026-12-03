@@ -832,7 +832,7 @@ export default function Checkout() {
     setFormData((prev) => {
       if (name === "cuit") {
         const next = {
-          ...prev, ...emptyCheckoutCustomer(), cuit: nextValue,
+          ...prev, ...emptyCheckoutCustomer(), cuit: nextValue, observaciones: "",
         };
         formDataRef.current = next;
         return next;
@@ -903,6 +903,7 @@ export default function Checkout() {
 
         return {
           ...prev,
+          observaciones: unchanged("observaciones") ? clienteData.observaciones : prev.observaciones,
           name: unchanged("name") && fetchedDocumentType === "cuit" && clienteData.nombre
             ? clienteData.nombre : prev.name,
           firstName: unchanged("firstName") && fetchedDocumentType === "cuil" && fetchedPersonalName.firstName
