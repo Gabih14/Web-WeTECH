@@ -5,6 +5,7 @@ import {
 } from "../../utils/validation";
 import type { DocumentType } from "../../utils/validation";
 import { Loader2, Pencil } from "lucide-react";
+import { isCompleteContact, type CheckoutContacts } from "../../utils/checkoutContact";
 
 const CUIT_HELP_URL =
   "https://serviciosweb.afip.gob.ar/publico/cuitonline/infopersonal.aspx";
@@ -26,8 +27,8 @@ type Props = {
   isClienteLookupLoading: boolean;
   isPrefilledClienteLocked: boolean;
   onEditPrefilledCliente: () => void;
-  emailHint: string | null;
-  phoneHint: string | null;
+  contacts: CheckoutContacts;
+  canEditSavedContacts: boolean;
   lookupMessage: string;
   showRetryLookup: boolean;
   canRetryLookup: boolean;
@@ -44,8 +45,8 @@ export const CheckoutPersonal = ({
   isClienteLookupLoading,
   isPrefilledClienteLocked,
   onEditPrefilledCliente,
-  emailHint,
-  phoneHint,
+  contacts,
+  canEditSavedContacts,
   lookupMessage,
   showRetryLookup,
   canRetryLookup,
@@ -230,60 +231,62 @@ export const CheckoutPersonal = ({
           </div>
         )}
 
-        <div>
-          <label
-            htmlFor="email"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Email
-          </label>
-          <input
-            type="email"
-            id="email"
-            name="email"
-            value={formData.email}
-            onChange={handleInputChange}
-            required
-            disabled={arePersonalFieldsDisabled}
-            className="mt-1 p-1 block w-full rounded-md border-2 border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
-          />
-          {emailHint && (
-            <p className="mt-1 text-xs text-gray-500">Email registrado: {emailHint}</p>
-          )}
-        </div>
-        <div>
-          <label
-            htmlFor="phone"
-            className="block text-sm font-medium text-gray-700"
-          >
-            Telefono
-          </label>
-          <div className="mt-1 flex rounded-md shadow-sm">
-            <span className="inline-flex flex-shrink-0 items-center whitespace-nowrap rounded-l-md border-2 border-r-0 border-gray-300 bg-gray-100 px-3 text-sm font-medium text-gray-700">
-              +54 9
-            </span>
-            <input
-              type="tel"
-              id="phone"
-              name="phone"
-              value={formData.phone}
-              onChange={handleInputChange}
-              required
-              disabled={arePersonalFieldsDisabled}
-              inputMode="numeric"
-              autoComplete="tel-national"
-              aria-describedby="phone-help"
-              className="block w-full min-w-0 rounded-none rounded-r-md border-2 border-gray-300 p-1 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
-              placeholder="261 555-1234"
-            />
-          </div>
-          <p id="phone-help" className="mt-1 text-xs text-gray-500">
-            Completa codigo de area + numero, sin 0 ni 15, espacios ni guiones.
-          </p>
-          {phoneHint && (
-            <p className="mt-1 text-xs text-gray-500">Teléfono registrado: {phoneHint}</p>
-          )}
-        </div>
+        {(["email", "telefono"] as const).map((field) => {
+          const contact = contacts[field];
+          const isPhone = field === "telefono";
+          const label = isPhone ? "Teléfono" : "Email";
+          const inputName = isPhone ? "phone" : "email";
+          const value = formData[inputName];
+          const disabled = arePersonalFieldsDisabled || isClienteLookupLoading;
+          return (
+            <fieldset key={field} disabled={disabled} className="min-w-0">
+              <legend className="text-sm font-medium text-gray-700">{label}</legend>
+              {contact.hint && (
+                <div className="mt-2 rounded-md border border-gray-200 bg-gray-50 p-3">
+                  <p className="break-all text-sm text-gray-700">{label} registrado: {contact.hint}</p>
+                </div>
+              )}
+              {(contact.mode === "edit" || canEditSavedContacts) && (
+                <>
+                  <label htmlFor={inputName} className="mt-2 block text-sm text-gray-700">
+                    {label} completo
+                  </label>
+                  <div className="mt-1 flex rounded-md shadow-sm">
+                    {isPhone && (
+                      <span className="inline-flex shrink-0 items-center whitespace-nowrap rounded-l-md border-2 border-r-0 border-gray-300 bg-gray-100 px-3 text-sm font-medium text-gray-700">+54 9</span>
+                    )}
+                    <input
+                      type={isPhone ? "tel" : "email"}
+                      id={inputName}
+                      name={inputName}
+                      value={value}
+                      onChange={handleInputChange}
+                      required={contact.mode === "edit"}
+                      maxLength={isPhone ? 32 : 256}
+                      pattern={isPhone ? "[1-9][0-9]{9}" : "[^\\s@*]+@[^\\s@*]+\\.[^\\s@*]+"}
+                      title={isPhone ? "Ingresá 10 dígitos: código de área + número, sin 0 ni 15." : "Ingresá un email completo y válido, sin asteriscos."}
+                      inputMode={isPhone ? "numeric" : "email"}
+                      autoComplete={isPhone ? "tel-national" : "email"}
+                      aria-describedby={isPhone || contact.hint ? `${inputName}-help` : undefined}
+                      aria-invalid={value.length > 0 && !isCompleteContact(field, value)}
+                      className={`block w-full min-w-0 border-2 border-gray-300 p-2 focus:border-yellow-500 disabled:bg-gray-100 ${isPhone ? "rounded-r-md" : "rounded-md"}`}
+                      placeholder={contact.hint || (isPhone ? "261 555-1234" : "nombre@ejemplo.com")}
+                    />
+                  </div>
+                  {(isPhone || contact.hint) && (
+                    <p id={`${inputName}-help`} className="mt-1 text-xs text-gray-600">
+                      {contact.hint && "Dejalo vacío para conservar el dato registrado. "}
+                      {isPhone && "Completá 10 dígitos: código de área + número, sin 0 ni 15."}
+                    </p>
+                  )}
+                  {value && !isCompleteContact(field, value) && (
+                    <p className="mt-1 text-sm text-red-600">{isPhone ? "Ingresá un teléfono completo de 10 dígitos, sin asteriscos." : "Ingresá un email completo y válido, sin asteriscos."}</p>
+                  )}
+                </>
+              )}
+            </fieldset>
+          );
+        })}
         {/*
           TODO: Reactivar facturacion cuando se implemente el flujo completo.
           <fieldset className="border-t border-gray-200 pt-4">

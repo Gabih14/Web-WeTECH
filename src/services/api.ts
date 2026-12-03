@@ -192,7 +192,6 @@ export type ClienteConsulta = {
   numero: string;
   ciudad: string;
   codigoPostal: string;
-  referencia: string;
 };
 
 type ClienteConsultaApiResponse = {
@@ -205,7 +204,6 @@ type ClienteConsultaApiResponse = {
     ciudad: string | null;
     codigoPostal: string | null;
   } | null;
-  referencia: string | null;
 };
 
 export async function fetchClienteByCuit(cuit: string): Promise<ClienteConsulta> {
@@ -233,7 +231,6 @@ export async function fetchClienteByCuit(cuit: string): Promise<ClienteConsulta>
     numero: separatedNumber,
     ciudad: cleanAddressValue(data.direccionSeparada?.ciudad),
     codigoPostal: cleanAddressValue(data.direccionSeparada?.codigoPostal),
-    referencia: typeof data.referencia === "string" ? data.referencia : "",
   };
 }
 
