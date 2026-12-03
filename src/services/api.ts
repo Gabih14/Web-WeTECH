@@ -186,6 +186,7 @@ export async function fetchSeoProductBySlug(
 
 export type ClienteConsulta = {
   nombre: string;
+  observaciones: string;
   emailHint: string | null;
   telefonoHint: string | null;
   calle: string;
@@ -196,6 +197,7 @@ export type ClienteConsulta = {
 
 type ClienteConsultaApiResponse = {
   razonSocial: string | null;
+  observaciones?: string | null;
   email: string | null;
   telefono: string | null;
   direccionSeparada: {
@@ -220,11 +222,15 @@ export async function fetchClienteByCuit(cuit: string): Promise<ClienteConsulta>
     );
   }
   const data = await response.json() as ClienteConsultaApiResponse;
+  if (import.meta.env.DEV) {
+    console.log("[checkout] Respuesta de consulta de cliente:", data);
+  }
   const separatedStreet = cleanAddressValue(data.direccionSeparada?.calle);
   const separatedNumber = cleanAddressValue(data.direccionSeparada?.numero);
 
   return {
     nombre: cleanAddressValue(data.razonSocial),
+    observaciones: typeof data.observaciones === "string" ? data.observaciones : "",
     emailHint: typeof data.email === "string" ? data.email : null,
     telefonoHint: typeof data.telefono === "string" ? data.telefono : null,
     calle: separatedStreet,
