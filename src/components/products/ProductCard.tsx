@@ -415,7 +415,7 @@ export function ProductCard({
         </div>
 
         {/* Quantity + Add to cart */}
-        <div className="space-y-2">
+        <div className="mt-auto space-y-2">
           {canAdd && product.colors && product.weights && (
             <div className="flex flex-col gap-1">
               <span className="text-[11px] text-gray-400">Cantidad</span>
