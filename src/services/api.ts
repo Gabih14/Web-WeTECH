@@ -14,11 +14,13 @@ const READ_API_TOKEN = import.meta.env.VITE_READ_API_TOKEN;
 
 export class ApiError extends Error {
   status: number;
+  retryAfter: string | null;
 
-  constructor(status: number, statusText: string) {
+  constructor(status: number, statusText: string, retryAfter: string | null = null) {
     super(`Error en la API: ${status} ${statusText}`);
     this.name = "ApiError";
     this.status = status;
+    this.retryAfter = retryAfter;
   }
 }
 
@@ -61,61 +63,10 @@ export type StockWaitRequestPayload = {
   nota?: string;
 };
 
-type ParsedAddress = {
-  calle: string;
-  numero: string;
-};
-
-const ADDRESS_NUMBER_PREFIXES_TO_SKIP = new Set([
-  "m",
-  "mz",
-  "manzana",
-  "c",
-  "casa",
-  "lote",
-  "lt",
-  "local",
-  "piso",
-  "dpto",
-  "depto",
-]);
-
 function cleanAddressValue(value: unknown): string {
   return typeof value === "string"
     ? value.replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim()
     : "";
-}
-
-function parseAddress(address: unknown): ParsedAddress {
-  const normalizedAddress = cleanAddressValue(address);
-
-  if (!normalizedAddress) {
-    return { calle: "", numero: "" };
-  }
-
-  const mainAddressPart = normalizedAddress
-    .split(/\s*(?:,|-|\besquina\b)\s*/i)[0]
-    .replace(/[. ]+$/g, "")
-    .trim();
-
-  const addressMatch = mainAddressPart.match(/^(.*\D)\s+(\d{1,6}[A-Za-z]?)$/);
-
-  if (!addressMatch) {
-    return { calle: normalizedAddress, numero: "" };
-  }
-
-  const street = addressMatch[1].trim();
-  const number = addressMatch[2].trim();
-  const streetTokens = street.split(/\s+/);
-  const previousToken = streetTokens[streetTokens.length - 1]
-    ?.replace(/[.:"]/g, "")
-    .toLowerCase();
-
-  if (previousToken && ADDRESS_NUMBER_PREFIXES_TO_SKIP.has(previousToken)) {
-    return { calle: normalizedAddress, numero: "" };
-  }
-
-  return { calle: street, numero: number };
 }
 
 export async function apiFetch(endpoint: string, options: RequestInit = {}) {
@@ -233,41 +184,54 @@ export async function fetchSeoProductBySlug(
   }
 }
 
-export async function fetchClienteByCuit(cuit: string) {
-  try {
-    const data = await apiFetch(`/vta-cliente/${cuit}`);
-    if (import.meta.env.DEV) {
-      console.log(`Respuesta de GET /vta-cliente/${cuit}:`, data);
-    }
-    if (!data) return null;
-    const parsedAddress = parseAddress(data.direccion);
-    const separatedStreet = cleanAddressValue(data.direccionSeparada?.calle);
-    const separatedNumber = cleanAddressValue(data.direccionSeparada?.numero);
-    const domicilioStreet = cleanAddressValue(data.domicilio?.calle);
-    const domicilioNumber = cleanAddressValue(data.domicilio?.numero);
-    const preferredStreet = separatedStreet || domicilioStreet;
-    const preferredNumber = separatedNumber || domicilioNumber;
-    const parsedPreferredStreet = preferredNumber
-      ? { calle: preferredStreet, numero: preferredNumber }
-      : parseAddress(preferredStreet);
+export type ClienteConsulta = {
+  nombre: string;
+  emailHint: string | null;
+  telefonoHint: string | null;
+  calle: string;
+  numero: string;
+  ciudad: string;
+  codigoPostal: string;
+};
 
-    return {
-      nombre: data.razonSocial || data.nombre || "",
-      email: data.email || "",
-      telefono: data.telefono || "",
-      calle: parsedPreferredStreet.calle || parsedAddress.calle,
-      numero: parsedPreferredStreet.numero || parsedAddress.numero,
-      ciudad:
-        cleanAddressValue(data.direccionSeparada?.ciudad) || data.localidad || "",
-      codigo_postal:
-        cleanAddressValue(data.direccionSeparada?.codigoPostal) ||
-        cleanAddressValue(data.cpa),
-      observaciones: data.observaciones || "",
-    };
-  } catch (error) {
-    console.error(`No se encontró cliente con CUIT ${cuit}:`, error);
-    return null;
+type ClienteConsultaApiResponse = {
+  razonSocial: string | null;
+  email: string | null;
+  telefono: string | null;
+  direccionSeparada: {
+    calle: string | null;
+    numero: string | null;
+    ciudad: string | null;
+    codigoPostal: string | null;
+  } | null;
+};
+
+export async function fetchClienteByCuit(cuit: string): Promise<ClienteConsulta> {
+  const response = await fetch(`${API_BASE_URL}/vta-cliente/consulta`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ cuit }),
+  });
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      response.statusText,
+      response.headers.get("Retry-After")
+    );
   }
+  const data = await response.json() as ClienteConsultaApiResponse;
+  const separatedStreet = cleanAddressValue(data.direccionSeparada?.calle);
+  const separatedNumber = cleanAddressValue(data.direccionSeparada?.numero);
+
+  return {
+    nombre: cleanAddressValue(data.razonSocial),
+    emailHint: typeof data.email === "string" ? data.email : null,
+    telefonoHint: typeof data.telefono === "string" ? data.telefono : null,
+    calle: separatedStreet,
+    numero: separatedNumber,
+    ciudad: cleanAddressValue(data.direccionSeparada?.ciudad),
+    codigoPostal: cleanAddressValue(data.direccionSeparada?.codigoPostal),
+  };
 }
 
 export async function verifyCoupon(couponCode: string): Promise<Coupon | null> {

@@ -3,6 +3,8 @@ import { Filter, Minus, Plus, Sparkles, X } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
 import { categories } from "../data/categories";
 import { ProductCard } from "../components/products/ProductCard";
+import { ComplementComboCard } from "../components/products/ComplementComboCard";
+import { buildComplementCombos } from "../utils/complementCombos";
 import { CategoryFilter } from "../components/products/CategoryFilter";
 import { ColorSwatch } from "../components/products/ColorSwatch";
 import { ColorGroup, Product } from "../types";
@@ -1348,7 +1350,9 @@ export function ProductsPage({ searchMode = false }: ProductsPageProps) {
     }
   }, [foodSafeOnly, showFoodSafeFilter]);
 
-  const filteredProducts = products.filter((product) => {
+  const complementCombos = useMemo(() => buildComplementCombos(products), [products]);
+  const comboById = new Map(complementCombos.map((combo) => [combo.product.id, combo]));
+  const filteredProducts = [...complementCombos.map((combo) => combo.product), ...products].filter((product) => {
     const matchesColor =
       selectedColorGroupId === null ||
       product.colors?.some(
@@ -1872,7 +1876,9 @@ export function ProductsPage({ searchMode = false }: ProductsPageProps) {
 
           {filteredProducts.length > 0 ? (
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
-              {filteredProducts.map((product) => (
+              {filteredProducts.map((product) => comboById.has(product.id) ? (
+                <ComplementComboCard key={product.id} combo={comboById.get(product.id)!} />
+              ) : (
                 <ProductCard
                   key={product.id}
                   product={product}

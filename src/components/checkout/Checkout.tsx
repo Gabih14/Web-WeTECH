@@ -32,6 +32,7 @@ import {
 import type { FacturaTipo } from "../../utils/invoice";
 
 import {
+  ApiError,
   CouponValidationApiError,
   fetchClienteByCuit,
   isCouponValidationFailure,
@@ -46,7 +47,6 @@ import {
   hasAtLeastTwoWords,
   formatCustomerNameForOrder,
   getDocumentType,
-  formatArgentinaMobileForApi,
   isValidCuitCuil,
   normalizeCuitCuil,
   normalizePhoneDigits,
@@ -76,6 +76,13 @@ import {
 } from "../../utils/deliveryEstimate";
 import { getCouponExpiryCopy } from "../../utils/couponPresentation";
 import { isCartItemOutOfStock } from "../../utils/cartPurchase";
+import {
+  buildOrderContact,
+  contactAfterLookup,
+  emptyCheckoutContacts,
+  emptyCheckoutCustomer,
+  rejectedExistingContacts,
+} from "../../utils/checkoutContact";
 
 function useMediaQuery(query: string): boolean {
   const getMatches = () => {
@@ -142,22 +149,8 @@ export default function Checkout() {
   const [facturaTipo] = useState<FacturaTipo>("none");
   const [formData, setFormData] = useState({
     cuit: "",
-    name: "",
-    firstName: "",
-    lastName: "",
-    email: "",
-    phone: "",
-    street: "",
-    number: "",
-    city: "",
-    postalCode: "",
+    ...emptyCheckoutCustomer(),
     observaciones: "",
-    addressWithoutNumber: false,
-    // Sección de facturación:
-    billingStreet: "",
-    billingNumber: "",
-    billingCity: "",
-    billingPostalCode: "",
   });
 
   const [error, setError] = useState<{ code: string; message: string; retryable: boolean } | null>(null);
@@ -167,11 +160,19 @@ export default function Checkout() {
   const [checkoutPasswordError, setCheckoutPasswordError] = useState("");
   const [isClienteLookupLoading, setIsClienteLookupLoading] = useState(false);
   const [clienteLookupCuit, setClienteLookupCuit] = useState("");
-  const [hasPrefilledClienteData, setHasPrefilledClienteData] = useState(false);
-  const [isPrefilledClienteEditing, setIsPrefilledClienteEditing] = useState(false);
   const [prefilledClienteNotice, setPrefilledClienteNotice] = useState("");
+  const [contacts, setContacts] = useState(emptyCheckoutContacts);
+  const [canEditSavedContacts, setCanEditSavedContacts] = useState(false);
+  const [isPrefilledAddressLocked, setIsPrefilledAddressLocked] = useState(false);
+  const [clienteLookupMessage, setClienteLookupMessage] = useState("");
+  const [clienteRetryAt, setClienteRetryAt] = useState<number | null>(null);
+  const [isClienteRetryReady, setIsClienteRetryReady] = useState(true);
   const checkoutInFlightRef = useRef(false);
   const clienteLookupRequestRef = useRef(0);
+  const clienteLookupInFlightRef = useRef<string | null>(null);
+  const clienteAutoAdvanceCuitRef = useRef<string | null>(null);
+  const formDataRef = useRef(formData);
+  formDataRef.current = formData;
 
   // Estados para el wizard de pasos
   const [currentStep, setCurrentStep] = useState(1);
@@ -192,14 +193,16 @@ export default function Checkout() {
   const documentType = getDocumentType(formData.cuit);
   const showCuitHelp = formData.cuit.trim().length > 0 && !isCuitValid;
   const normalizedFormCuit = normalizeCuitCuil(formData.cuit);
-  const isClienteLookupPending =
-    isCuitValid && clienteLookupCuit !== normalizedFormCuit;
-  const areCheckoutFieldsDisabled =
-    !isCuitValid || isClienteLookupLoading || isClienteLookupPending;
-  const arePrefilledClienteFieldsLocked =
-    hasPrefilledClienteData && !isPrefilledClienteEditing;
-  const areEditableCheckoutFieldsDisabled =
-    areCheckoutFieldsDisabled || arePrefilledClienteFieldsLocked;
+  const areCheckoutFieldsDisabled = !isCuitValid;
+  const areEditableCheckoutFieldsDisabled = areCheckoutFieldsDisabled;
+  const orderContact = buildOrderContact(contacts, formData.email, formData.phone);
+  const isPersonalDataComplete = Boolean(
+    isCuitValid &&
+    (documentType === "cuil"
+      ? formData.firstName.trim() && formData.lastName.trim()
+      : hasAtLeastTwoWords(formData.name)) &&
+    orderContact
+  );
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
@@ -490,7 +493,7 @@ export default function Checkout() {
   /* PAYMENT REQUEST */
   const createPaymentRequest = async () => {
     if (hasOutOfStockItems || items.length === 0) return;
-    if (!isValidCuitCuil(formData.cuit)) {
+    if (!isValidCuitCuil(formData.cuit) || !orderContact || isClienteLookupLoading) {
       setCurrentStep(1);
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
@@ -602,12 +605,10 @@ export default function Checkout() {
       descuento_cupon: orderAmounts.descuentoCupon,
       codigo_cupon: shouldSendCouponInOrder ? appliedCoupon?.code || "" : "",
       metodo_pago: paymentMethod,
-      email: formData.email,
-      telefono: formatArgentinaMobileForApi(formData.phone),
+      contacto: orderContact,
       ...orderAddress,
       tipo_envio: deliveryMethod,
       observaciones: formData.observaciones,
-      mobile: isMobile,
       productos,
       ...(submittedDeliveryEstimate
         ? {
@@ -632,6 +633,23 @@ export default function Checkout() {
       const data = await res.json();
       //console.log("Respuesta del servidor:", data);
       if (!res.ok) {
+        const rejectedContacts = rejectedExistingContacts(res.status, data?.message, contacts);
+        if (rejectedContacts.length) {
+          setContacts((prev) => {
+            const next = { ...prev };
+            for (const field of rejectedContacts) next[field] = { hint: null, mode: "edit" };
+            return next;
+          });
+          setFormData((prev) => ({
+            ...prev,
+            ...(rejectedContacts.includes("email") ? { email: "" } : {}),
+            ...(rejectedContacts.includes("telefono") ? { phone: "" } : {}),
+          }));
+          setClienteLookupMessage("No pudimos usar el contacto guardado. Completá el dato que falta para continuar; se actualizará también tu ficha.");
+          setCurrentStep(1);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          return;
+        }
         if (isCouponValidationFailure(data)) {
           setCouponIssue({
             couponCode: appliedCoupon?.code || couponCode.trim().toUpperCase(),
@@ -782,46 +800,91 @@ export default function Checkout() {
     }
 
     const nextValue =
-      name === "phone"
+      name === "phone" && !value.includes("*")
         ? stripArgentinaMobilePrefix(value) || normalizePhoneDigits(value)
         : value;
 
+    if (name === "email" || name === "phone") {
+      const field = name === "email" ? "email" : "telefono";
+      setContacts((prev) => ({
+        ...prev,
+        [field]: contactAfterLookup(prev[field].hint, nextValue),
+      }));
+    }
+
     if (name === "cuit") {
-      setHasPrefilledClienteData(false);
-      setIsPrefilledClienteEditing(false);
+      clienteLookupRequestRef.current += 1;
+      clienteLookupInFlightRef.current = null;
+      clienteAutoAdvanceCuitRef.current = null;
+      setContacts(emptyCheckoutContacts());
+      setCanEditSavedContacts(false);
+      setIsPrefilledAddressLocked(false);
+      setConfirmedAddress(null);
+      setConfirmedAddressLink(null);
+      setShippingData(null);
+      setClienteLookupMessage("");
+      setClienteRetryAt(null);
+      setIsClienteRetryReady(true);
+      setClienteLookupCuit("");
       setPrefilledClienteNotice("");
     }
 
     setFormData((prev) => {
       if (name === "cuit") {
-        const nextDocumentType = getDocumentType(nextValue);
-        const previousDocumentType = getDocumentType(prev.cuit);
-
-        if (nextDocumentType !== previousDocumentType) {
-          return {
-            ...prev,
-            cuit: nextValue,
-            firstName: nextDocumentType === "cuit" ? "" : prev.firstName,
-            lastName: nextDocumentType === "cuit" ? "" : prev.lastName,
-          };
-        }
+        const next = {
+          ...prev, ...emptyCheckoutCustomer(), cuit: nextValue,
+        };
+        formDataRef.current = next;
+        return next;
       }
 
       return { ...prev, [name]: nextValue };
     });
   };
 
+  useEffect(() => {
+    if (!clienteRetryAt) return;
+
+    const remaining = clienteRetryAt - Date.now();
+    if (remaining <= 0) {
+      setIsClienteRetryReady(true);
+      return;
+    }
+
+    setIsClienteRetryReady(false);
+    const timer = window.setTimeout(() => setIsClienteRetryReady(true), remaining);
+    return () => window.clearTimeout(timer);
+  }, [clienteRetryAt]);
+
   const lookupClienteByCuit = useCallback(async (cuit: string) => {
+    if (clienteLookupInFlightRef.current === cuit) return;
+
     const requestId = clienteLookupRequestRef.current + 1;
     clienteLookupRequestRef.current = requestId;
+    clienteLookupInFlightRef.current = cuit;
+    const formAtRequestStart = formDataRef.current;
     setIsClienteLookupLoading(true);
+    setClienteLookupMessage("");
+    setClienteRetryAt(null);
 
-    const clienteData = await fetchClienteByCuit(cuit);
-    if (clienteLookupRequestRef.current !== requestId) return;
+    try {
+      const clienteData = await fetchClienteByCuit(cuit);
+      if (
+        clienteLookupRequestRef.current !== requestId ||
+        normalizeCuitCuil(formDataRef.current.cuit) !== cuit
+      ) return;
 
-    setClienteLookupCuit(cuit);
-    //console.log("Datos del cliente obtenidos por CUIT:", clienteData);
-    if (clienteData) {
+      setClienteLookupCuit(cuit);
+      setContacts({
+        email: contactAfterLookup(clienteData.emailHint, formDataRef.current.email),
+        telefono: contactAfterLookup(clienteData.telefonoHint, formDataRef.current.phone),
+      });
+      setIsPrefilledAddressLocked(Boolean(
+        clienteData.calle && clienteData.ciudad && clienteData.codigoPostal &&
+        (["street", "number", "city", "postalCode", "addressWithoutNumber"] as const).every(
+          (field) => formDataRef.current[field] === formAtRequestStart[field]
+        )
+      ));
       const fetchedDocumentType = getDocumentType(cuit);
       const fetchedPersonalName = splitPersonalNameFromRazonSocial(
         clienteData.nombre
@@ -833,55 +896,82 @@ export default function Checkout() {
       const prefilledClienteLabel =
         prefilledClienteName || "este cliente";
 
-      setFormData((prev) => ({
-        ...prev,
-        name:
-          fetchedDocumentType === "cuit" && clienteData.nombre
-            ? clienteData.nombre
-            : prev.name,
-        firstName:
-          fetchedDocumentType === "cuil" && fetchedPersonalName.firstName
-            ? fetchedPersonalName.firstName
-            : prev.firstName,
-        lastName:
-          fetchedDocumentType === "cuil" && fetchedPersonalName.lastName
-            ? fetchedPersonalName.lastName
-            : prev.lastName,
-        email: clienteData.email ? clienteData.email : prev.email,
-        phone: clienteData.telefono
-          ? stripArgentinaMobilePrefix(clienteData.telefono) || prev.phone
-          : prev.phone,
-        // Autocompletar dirección SIEMPRE
-        street: clienteData.calle ? clienteData.calle : prev.street,
-        number: clienteData.numero,
-        addressWithoutNumber: !clienteData.numero,
-        city: clienteData.ciudad ? clienteData.ciudad : prev.city,
-        postalCode: clienteData.codigo_postal
-          ? clienteData.codigo_postal
-          : prev.postalCode,
-        observaciones: clienteData.observaciones ? clienteData.observaciones : prev.observaciones,
-        // Facturación se autocompleta siempre
-        billingStreet: clienteData.calle
-          ? clienteData.calle
-          : prev.billingStreet,
-        billingNumber: clienteData.numero,
-        billingCity: clienteData.ciudad ? clienteData.ciudad : prev.billingCity,
-        billingPostalCode: clienteData.codigo_postal
-          ? clienteData.codigo_postal
-          : prev.billingPostalCode,
-      }));
-      setHasPrefilledClienteData(true);
-      setIsPrefilledClienteEditing(false);
+      setFormData((prev) => {
+        if (normalizeCuitCuil(prev.cuit) !== cuit) return prev;
+        const unchanged = (field: keyof typeof formAtRequestStart) =>
+          prev[field] === formAtRequestStart[field];
+
+        return {
+          ...prev,
+          name: unchanged("name") && fetchedDocumentType === "cuit" && clienteData.nombre
+            ? clienteData.nombre : prev.name,
+          firstName: unchanged("firstName") && fetchedDocumentType === "cuil" && fetchedPersonalName.firstName
+            ? fetchedPersonalName.firstName : prev.firstName,
+          lastName: unchanged("lastName") && fetchedDocumentType === "cuil" && fetchedPersonalName.lastName
+            ? fetchedPersonalName.lastName : prev.lastName,
+          street: unchanged("street") && clienteData.calle ? clienteData.calle : prev.street,
+          number: unchanged("number") && clienteData.numero ? clienteData.numero : prev.number,
+          addressWithoutNumber:
+            unchanged("addressWithoutNumber") && unchanged("number") && clienteData.calle
+              ? !clienteData.numero
+              : prev.addressWithoutNumber,
+          city: unchanged("city") && clienteData.ciudad ? clienteData.ciudad : prev.city,
+          postalCode: unchanged("postalCode") && clienteData.codigoPostal
+            ? clienteData.codigoPostal : prev.postalCode,
+          billingStreet: unchanged("billingStreet") && clienteData.calle
+            ? clienteData.calle : prev.billingStreet,
+          billingNumber: unchanged("billingNumber") && clienteData.numero
+            ? clienteData.numero : prev.billingNumber,
+          billingCity: unchanged("billingCity") && clienteData.ciudad
+            ? clienteData.ciudad : prev.billingCity,
+          billingPostalCode: unchanged("billingPostalCode") && clienteData.codigoPostal
+            ? clienteData.codigoPostal : prev.billingPostalCode,
+        };
+      });
       setPrefilledClienteNotice(
-        `Información precargada para ${prefilledClienteLabel}. Seguimos al método de pago para que termines más rápido.`
+        `Información precargada para ${prefilledClienteLabel}. Podés revisar los datos y usar Editar para modificarlos.`
       );
-      setCurrentStep((step) => (step === 1 ? 2 : step));
-    } else {
-      setHasPrefilledClienteData(false);
-      setIsPrefilledClienteEditing(false);
+    } catch (lookupError) {
+      if (
+        clienteLookupRequestRef.current !== requestId ||
+        normalizeCuitCuil(formDataRef.current.cuit) !== cuit
+      ) return;
+
+      setClienteLookupCuit(cuit);
       setPrefilledClienteNotice("");
+      setContacts(emptyCheckoutContacts());
+      setIsPrefilledAddressLocked(false);
+
+      if (lookupError instanceof ApiError && lookupError.status === 404) {
+        setClienteLookupMessage(
+          "No encontramos datos para este CUIT. Podés completar todos los campos manualmente."
+        );
+      } else if (lookupError instanceof ApiError && lookupError.status === 429) {
+        const retryAfter = lookupError.retryAfter;
+        const seconds = retryAfter ? Number(retryAfter) : Number.NaN;
+        const retryAt = Number.isFinite(seconds)
+          ? Date.now() + Math.max(0, seconds) * 1000
+          : retryAfter
+            ? Date.parse(retryAfter)
+            : Number.NaN;
+        setClienteRetryAt(Number.isFinite(retryAt) ? retryAt : null);
+        setIsClienteRetryReady(!Number.isFinite(retryAt) || retryAt <= Date.now());
+        setClienteLookupMessage(
+          "Se alcanzó el límite de consultas. Podés seguir manualmente o reintentar cuando esté habilitado."
+        );
+      } else {
+        setClienteLookupMessage(
+          "No pudimos consultar los datos. Conservamos lo que escribiste y podés continuar manualmente."
+        );
+      }
+    } finally {
+      if (clienteLookupRequestRef.current === requestId && clienteLookupInFlightRef.current === cuit) {
+        clienteLookupInFlightRef.current = null;
+      }
+      if (clienteLookupRequestRef.current === requestId) {
+        setIsClienteLookupLoading(false);
+      }
     }
-    setIsClienteLookupLoading(false);
   }, []);
 
   useEffect(() => {
@@ -891,8 +981,6 @@ export default function Checkout() {
       clienteLookupRequestRef.current += 1;
       setClienteLookupCuit("");
       setIsClienteLookupLoading(false);
-      setHasPrefilledClienteData(false);
-      setIsPrefilledClienteEditing(false);
       setPrefilledClienteNotice("");
       return;
     }
@@ -912,6 +1000,28 @@ export default function Checkout() {
       window.clearTimeout(lookupTimer);
     };
   }, [clienteLookupCuit, formData.cuit, lookupClienteByCuit]);
+
+  useEffect(() => {
+    if (
+      isClienteLookupLoading || !prefilledClienteNotice ||
+      clienteLookupCuit !== normalizedFormCuit ||
+      clienteAutoAdvanceCuitRef.current === clienteLookupCuit
+    ) return;
+
+    // Only advance after lookup; returning with Editar must keep the form open.
+    clienteAutoAdvanceCuitRef.current = clienteLookupCuit;
+    if (
+      currentStep === 1 && !canEditSavedContacts && isPersonalDataComplete &&
+      !hasOutOfStockItems && items.length > 0
+    ) {
+      setCurrentStep(2);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [
+    isClienteLookupLoading, prefilledClienteNotice, clienteLookupCuit,
+    normalizedFormCuit, currentStep, canEditSavedContacts, isPersonalDataComplete,
+    hasOutOfStockItems, items.length,
+  ]);
 
   if (items.length === 0) {
     return (
@@ -943,6 +1053,13 @@ export default function Checkout() {
       return;
     }
 
+    void lookupClienteByCuit(cuit);
+  };
+
+  const retryClienteLookup = () => {
+    const cuit = normalizeCuitCuil(formData.cuit);
+    if (!isValidCuitCuil(cuit) || !isClienteRetryReady) return;
+    setClienteLookupCuit("");
     void lookupClienteByCuit(cuit);
   };
 
@@ -1009,15 +1126,7 @@ export default function Checkout() {
     if (hasOutOfStockItems || items.length === 0) return false;
     switch (currentStep) {
       case 1: // Información Personal
-        return !!(
-          isCuitValid &&
-          !areCheckoutFieldsDisabled &&
-          (documentType === "cuil"
-            ? formData.firstName.trim() && formData.lastName.trim()
-            : hasAtLeastTwoWords(formData.name)) &&
-          formData.email &&
-          formData.phone
-        );
+        return isPersonalDataComplete && !isClienteLookupLoading;
       case 2: // Método de Pago
         return !!paymentMethod;
       case 3: // Entrega
@@ -1072,13 +1181,18 @@ export default function Checkout() {
             formData={formData}
             handleInputChange={handleInputChange}
             handleCuitBlur={handleCuitBlur}
-            isCuitValid={isCuitValid}
             documentType={documentType}
             showCuitHelp={showCuitHelp}
             arePersonalFieldsDisabled={areEditableCheckoutFieldsDisabled}
             isClienteLookupLoading={isClienteLookupLoading}
-            isPrefilledClienteLocked={arePrefilledClienteFieldsLocked}
-            onEditPrefilledCliente={() => setIsPrefilledClienteEditing(true)}
+            isPrefilledClienteLocked={false}
+            onEditPrefilledCliente={() => undefined}
+            contacts={contacts}
+            canEditSavedContacts={canEditSavedContacts}
+            lookupMessage={clienteLookupMessage}
+            showRetryLookup={clienteLookupMessage.startsWith("Se alcanzó")}
+            canRetryLookup={isClienteRetryReady}
+            onRetryLookup={retryClienteLookup}
           />
         );
       case 2:
@@ -1182,9 +1296,9 @@ export default function Checkout() {
             confirmedAddress={confirmedAddress}
             setConfirmedAddress={setConfirmedAddress}
             setConfirmedAddressLink={setConfirmedAddressLink}
-            areAddressFieldsDisabled={areEditableCheckoutFieldsDisabled}
-            isPrefilledAddressLocked={arePrefilledClienteFieldsLocked}
-            onEditPrefilledAddress={() => setIsPrefilledClienteEditing(true)}
+            areAddressFieldsDisabled={areEditableCheckoutFieldsDisabled || isPrefilledAddressLocked}
+            isPrefilledAddressLocked={isPrefilledAddressLocked}
+            onEditPrefilledAddress={() => setIsPrefilledAddressLocked(false)}
           />
         );
       case 4:
@@ -1225,7 +1339,10 @@ export default function Checkout() {
                 </h4>
                 <button
                   type="button"
-                  onClick={() => setCurrentStep(1)}
+                  onClick={() => {
+                    setCanEditSavedContacts(true);
+                    setCurrentStep(1);
+                  }}
                   className="text-xs text-yellow-600 hover:text-yellow-700 font-medium"
                 >
                   Editar
@@ -1248,12 +1365,14 @@ export default function Checkout() {
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-gray-600">Email:</dt>
-                  <dd className="text-gray-900 font-medium">{formData.email}</dd>
+                  <dd className="text-gray-900 font-medium">
+                    {contacts.email.mode === "existing" ? contacts.email.hint : formData.email}
+                  </dd>
                 </div>
                 <div className="flex justify-between">
                   <dt className="text-gray-600">Teléfono:</dt>
                   <dd className="text-gray-900 font-medium">
-                    +54 9 {formData.phone}
+                    {contacts.telefono.mode === "existing" ? contacts.telefono.hint : `+54 9 ${formData.phone}`}
                   </dd>
                 </div>
                 {/*
@@ -1315,7 +1434,10 @@ export default function Checkout() {
                 </h4>
                 <button
                   type="button"
-                  onClick={() => setCurrentStep(3)}
+                  onClick={() => {
+                    setIsPrefilledAddressLocked(false);
+                    setCurrentStep(3);
+                  }}
                   className="text-xs text-yellow-600 hover:text-yellow-700 font-medium"
                 >
                   Editar

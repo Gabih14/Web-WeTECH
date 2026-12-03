@@ -45,7 +45,7 @@ import { buildProductGroupSchema, findSeoCatalogProduct, getLinkedVariant } from
 import { useAuth } from "@clerk/react";
 import { useEcommerceUser } from "../context/EcommerceUserContext";
 
-const QUANTITY_OPTIONS = [1, 5, 10, 50];
+const QUANTITY_OPTIONS = [5, 10, 50];
 
 const safeDecodeURIComponent = (value: string) => {
   try {
@@ -611,7 +611,6 @@ export function ProductPage() {
                   </p>
                 </div>
               )}
-              <ProductDescription product={product} />
 
               {product.weights?.some((weight) => weight.weight > 0) && (
                 <div className="mt-6 space-y-2">
@@ -726,6 +725,27 @@ export function ProductPage() {
                     Cantidad
                   </h3>
                   <div className="grid grid-cols-4 gap-2">
+                    <div className="flex items-center justify-between rounded-xl border border-gray-900 bg-gray-900 text-sm font-semibold text-white">
+                      <button
+                        type="button"
+                        aria-label="Disminuir cantidad"
+                        disabled={quantity <= 1}
+                        onClick={() => setQuantity((current) => Math.max(1, current - 1))}
+                        className="self-stretch rounded-l-xl px-2 py-2 hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        −
+                      </button>
+                      <span aria-live="polite">{quantity}</span>
+                      <button
+                        type="button"
+                        aria-label="Aumentar cantidad"
+                        disabled={quantity + cartQuantity >= availableStock}
+                        onClick={() => setQuantity((current) => Math.max(1, Math.min(current + 1, availableStock - cartQuantity)))}
+                        className="self-stretch rounded-r-xl px-2 py-2 hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        +
+                      </button>
+                    </div>
                     {QUANTITY_OPTIONS.map((qty) => {
                       const disabled = qty + cartQuantity > availableStock;
                       return (
@@ -806,6 +826,7 @@ export function ProductPage() {
                   )}
                 </button>
               )}
+              <ProductDescription product={product} />
               <StockWaitRequestModal
                 isOpen={isStockWaitOpen}
                 onClose={() => setIsStockWaitOpen(false)}
