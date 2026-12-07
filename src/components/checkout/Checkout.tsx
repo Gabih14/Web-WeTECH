@@ -888,8 +888,9 @@ export default function Checkout() {
       const addressUnchanged = (["street", "number", "city", "postalCode", "addressWithoutNumber"] as const).every(
         (field) => formDataRef.current[field] === formAtRequestStart[field]
       );
+      const addressWithoutNumber = !clienteData.numero;
       const canQuotePrefilledAddress = addressUnchanged && Boolean(
-        clienteData.calle && clienteData.numero && clienteData.ciudad
+        clienteData.calle && clienteData.ciudad
       );
       setIsPrefilledAddressLocked(canQuotePrefilledAddress && Boolean(clienteData.codigoPostal));
       setPrefilledShippingAddress(canQuotePrefilledAddress ? {
@@ -897,7 +898,7 @@ export default function Checkout() {
         number: clienteData.numero,
         city: clienteData.ciudad,
         postalCode: clienteData.codigoPostal || formDataRef.current.postalCode,
-        addressWithoutNumber: false,
+        addressWithoutNumber,
         pin: clienteData.pin,
       } : null);
       const fetchedDocumentType = getDocumentType(cuit);
@@ -915,6 +916,8 @@ export default function Checkout() {
         if (normalizeCuitCuil(prev.cuit) !== cuit) return prev;
         const unchanged = (field: keyof typeof formAtRequestStart) =>
           prev[field] === formAtRequestStart[field];
+        const prefillNumber = unchanged("street") && unchanged("number") &&
+          unchanged("addressWithoutNumber") && Boolean(clienteData.calle || clienteData.numero);
 
         return {
           ...prev,
@@ -927,17 +930,14 @@ export default function Checkout() {
           lastName: unchanged("lastName") && fetchedDocumentType === "cuil" && fetchedPersonalName.lastName
             ? fetchedPersonalName.lastName : prev.lastName,
           street: unchanged("street") && clienteData.calle ? clienteData.calle : prev.street,
-          number: unchanged("number") && clienteData.numero ? clienteData.numero : prev.number,
-          addressWithoutNumber:
-            unchanged("addressWithoutNumber") && unchanged("number") && clienteData.calle
-              ? false
-              : prev.addressWithoutNumber,
+          number: prefillNumber ? clienteData.numero : prev.number,
+          addressWithoutNumber: prefillNumber ? addressWithoutNumber : prev.addressWithoutNumber,
           city: unchanged("city") && clienteData.ciudad ? clienteData.ciudad : prev.city,
           postalCode: unchanged("postalCode") && clienteData.codigoPostal
             ? clienteData.codigoPostal : prev.postalCode,
           billingStreet: unchanged("billingStreet") && clienteData.calle
             ? clienteData.calle : prev.billingStreet,
-          billingNumber: unchanged("billingNumber") && clienteData.numero
+          billingNumber: unchanged("billingNumber") && (clienteData.calle || clienteData.numero)
             ? clienteData.numero : prev.billingNumber,
           billingCity: unchanged("billingCity") && clienteData.ciudad
             ? clienteData.ciudad : prev.billingCity,

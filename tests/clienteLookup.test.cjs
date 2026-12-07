@@ -65,6 +65,47 @@ test("customer lookup reads the saved Maps link and pin when present", async () 
   }
 });
 
+test("a saved street without a number preselects Sin número and is ready to quote", async () => {
+  const start = checkoutSource.indexOf("const lookupClienteByCuit = useCallback(");
+  const end = checkoutSource.indexOf("\n  useEffect(", start);
+  const { code } = transform(checkoutSource.slice(start, end), { transforms: ["typescript"] });
+  const cuit = "20432802281";
+  const form = { cuit, street: "", number: "", city: "", postalCode: "", addressWithoutNumber: false };
+  const pin = { latitud: -32.99, longitud: -68.79 };
+  let updatedForm;
+  let shippingAddress;
+  const noop = () => {};
+  const lookup = vm.runInNewContext(`${code}\nlookupClienteByCuit`, {
+    useCallback: (fn) => fn,
+    clienteLookupInFlightRef: { current: null },
+    clienteLookupRequestRef: { current: 0 },
+    formDataRef: { current: form },
+    fetchClienteByCuit: async () => ({
+      calle: "Dorrego", numero: "", ciudad: "Mendoza", codigoPostal: "5500", nombre: "Cliente", pin,
+    }),
+    normalizeCuitCuil: (value) => value,
+    contactAfterLookup: noop,
+    getDocumentType: () => "cuit",
+    splitPersonalNameFromRazonSocial: () => ({}),
+    setIsClienteLookupLoading: noop,
+    setClienteLookupMessage: noop,
+    setClienteRetryAt: noop,
+    setClienteLookupCuit: noop,
+    setContacts: noop,
+    setIsPrefilledAddressLocked: noop,
+    setPrefilledClienteNotice: noop,
+    setFormData: (update) => { updatedForm = update(form); },
+    setPrefilledShippingAddress: (address) => { shippingAddress = address; },
+  });
+
+  await lookup(cuit);
+  assert.equal(updatedForm.addressWithoutNumber, true);
+  assert.equal(updatedForm.number, "");
+  assert.equal(shippingAddress.addressWithoutNumber, true);
+  assert.equal(shippingAddress.street, updatedForm.street);
+  assert.equal(shippingAddress.pin, pin);
+});
+
 test("checkout keeps masked contact data as hints only", () => {
   assert.match(checkoutSource, /email: contactAfterLookup\(clienteData\.emailHint/);
   assert.match(checkoutSource, /telefono: contactAfterLookup\(clienteData\.telefonoHint/);
