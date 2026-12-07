@@ -27,8 +27,23 @@ export function getProductVariants(product) {
 
 export function getLinkedVariant(product, seoProduct, search = "") {
   const variants = getProductVariants(product);
-  const sku = new URLSearchParams(search).get("variant");
+  const params = new URLSearchParams(search);
+  const sku = params.get("variant");
   if (sku) return variants.find((variant) => variant.sku === sku) || null;
+
+  if (params.has("color") || params.has("weight")) {
+    const color = params.get("color")?.trim();
+    const weight = params.get("weight")?.trim();
+    if (!color || !weight || !/^\d+(?:[.,]\d+)?$/.test(weight)) return null;
+
+    const normalizeColor = (name) => name.trim().normalize("NFC").toLowerCase();
+    const colorName = normalizeColor(color);
+    const weightKg = Number(weight.replace(",", "."));
+    return variants.find((variant) =>
+      normalizeColor(variant.color) === colorName && variant.weight === weightKg
+    ) || null;
+  }
+
   // The family slug currently comes from its representative variant's image.
   const imagePath = (value) => {
     try { return decodeURIComponent(new URL(value, "https://shop.wetech.ar").pathname); }

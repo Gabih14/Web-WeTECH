@@ -36,6 +36,20 @@ test("explicit variant wins over the family image even when out of stock", async
   assert.equal(getLinkedVariant(product, null, "?variant=missing"), null);
 });
 
+test("color and weight select an exact catalog combination, even when out of stock", async () => {
+  const { getLinkedVariant } = await variantsModule;
+  const seo = { fotoUrl: "/blanco.png" };
+  const linked = getLinkedVariant(product, seo, "?cupon=ABC&color=amarillo&weight=0.5");
+  assert.equal(linked.color, "Amarillo");
+  assert.equal(linked.weight, 0.5);
+  assert.equal(linked.stock, 0);
+  assert.equal(getLinkedVariant(product, seo, "?color=AMARILLO&weight=0,5").sku, "AMAR-MEDIO");
+  assert.equal(getLinkedVariant(product, seo, "?color=blanco&weight=0.5"), null);
+  assert.equal(getLinkedVariant(product, seo, "?color=amarillo&weight=1kg"), null);
+  assert.equal(getLinkedVariant(product, seo, "?color=amarillo"), null);
+  assert.equal(getLinkedVariant(product, seo, "?variant=BLANCO&color=amarillo&weight=0.5").sku, "BLANCO");
+});
+
 test("structured data includes every existing combination, its SKU, price and availability", async () => {
   const { buildProductGroupSchema, getProductVariants } = await variantsModule;
   assert.equal(getProductVariants(product).length, 3);
