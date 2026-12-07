@@ -15,6 +15,11 @@ export type ShippingPin = {
 
 export type PrefilledShippingAddress = ShippingAddress & { pin?: ShippingPin };
 
+export const deliveryUnavailableMessage = (city: string): string => {
+  const location = city.trim().replace(/\s+-\s+/, ", ");
+  return `No hay un delivery disponible para ${location}`;
+};
+
 const normalizeLocationPart = (value: string): string =>
   value.trim().replace(/\s+/g, " ").toLocaleLowerCase("es-AR");
 

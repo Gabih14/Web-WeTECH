@@ -16,6 +16,7 @@ const READ_API_TOKEN = import.meta.env.VITE_READ_API_TOKEN;
 export class ApiError extends Error {
   status: number;
   retryAfter: string | null;
+  responseMessage?: string;
 
   constructor(status: number, statusText: string, retryAfter: string | null = null) {
     super(`Error en la API: ${status} ${statusText}`);
@@ -83,7 +84,10 @@ export async function apiFetch(endpoint: string, options: RequestInit = {}) {
   });
 
   if (!response.ok) {
-    throw new ApiError(response.status, response.statusText);
+    const error = new ApiError(response.status, response.statusText);
+    const body = await response.json().catch(() => null);
+    if (typeof body?.message === "string") error.responseMessage = body.message;
+    throw error;
   }
 
   return response.json();

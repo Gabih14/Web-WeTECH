@@ -6,6 +6,7 @@ require("sucrase/register/ts");
 const {
   buildShippingAddressFingerprint,
   buildShippingOrderPayloadFields,
+  deliveryUnavailableMessage,
   isShippingQuoteCurrent,
 } = require("../src/utils/shippingQuote.ts");
 
@@ -16,6 +17,17 @@ const address = {
   city: "Godoy Cruz",
   postalCode: "5501",
 };
+
+test("el mensaje sin delivery incluye la localidad y el departamento", () => {
+  assert.equal(
+    deliveryUnavailableMessage("La Consulta - San Carlos"),
+    "No hay un delivery disponible para La Consulta, San Carlos"
+  );
+  assert.equal(
+    deliveryUnavailableMessage("Godoy Cruz"),
+    "No hay un delivery disponible para Godoy Cruz"
+  );
+});
 
 const quote = {
   distanciaEnvio: 18,
