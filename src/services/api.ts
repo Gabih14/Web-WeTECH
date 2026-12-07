@@ -193,6 +193,7 @@ export type ClienteConsulta = {
   numero: string;
   ciudad: string;
   codigoPostal: string;
+  direccionLink: string | null;
 };
 
 type ClienteConsultaApiResponse = {
@@ -200,6 +201,7 @@ type ClienteConsultaApiResponse = {
   observaciones?: string | null;
   email: string | null;
   telefono: string | null;
+  direccionLink?: { link: string } | null;
   direccionSeparada: {
     calle: string | null;
     numero: string | null;
@@ -237,6 +239,7 @@ export async function fetchClienteByCuit(cuit: string): Promise<ClienteConsulta>
     numero: separatedNumber,
     ciudad: cleanAddressValue(data.direccionSeparada?.ciudad),
     codigoPostal: cleanAddressValue(data.direccionSeparada?.codigoPostal),
+    direccionLink: data.direccionLink?.link?.trim() || null,
   };
 }
 
