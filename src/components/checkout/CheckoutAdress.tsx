@@ -1,10 +1,12 @@
 import { MapPin, Store, Truck, AlertCircle, X, CheckCircle, Pencil } from "lucide-react"; //MapPin,
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ShippingInfoModal } from "./ShippingInfoModal";
-import { apiFetch } from "../../services/api";
+import { ApiError, apiFetch } from "../../services/api";
 import type { ShippingQuote } from "../../types";
 import {
   buildShippingAddressFingerprint,
+  deliveryUnavailableMessage,
+  resolveShippingDepartment,
   type PrefilledShippingAddress,
   type ShippingAddress,
 } from "../../utils/shippingQuote";
@@ -510,13 +512,17 @@ export const CheckoutAdress = ({
     return () => { isMountedRef.current = false; };
   }, []);
   // Función para calcular el costo de envío
-  const calculateShippingCost = async (distance: number, address: ShippingAddress): Promise<ShippingQuote | null> => {
+  const calculateShippingCost = async (
+    distance: number,
+    address: ShippingAddress
+  ): Promise<{ quote: ShippingQuote; error?: never } | { quote?: never; error: ShippingError }> => {
     try {
       // Redondear la distancia al entero más cercano para el endpoint
       const roundedDistance = Math.round(distance);
+      const department = resolveShippingDepartment(address.city);
       const query = new URLSearchParams({
         provincia: "Mendoza",
-        departamento: address.city.trim(),
+        departamento: department,
       });
       const response = await apiFetch(
         `/stk-item/costo/${roundedDistance}?${query.toString()}`
@@ -532,16 +538,24 @@ export const CheckoutAdress = ({
       }
 
       return {
-        distanciaEnvio: roundedDistance,
-        provinciaEnvio: "Mendoza",
-        departamentoEnvio: address.city.trim(),
-        addressFingerprint: buildShippingAddressFingerprint(address),
-        itemId,
-        costoTotal,
+        quote: {
+          distanciaEnvio: roundedDistance,
+          provinciaEnvio: "Mendoza",
+          departamentoEnvio: department,
+          addressFingerprint: buildShippingAddressFingerprint(address),
+          itemId,
+          costoTotal,
+        },
       };
     } catch (error) {
       console.error("Error al obtener costo de envío:", error);
-      return null;
+      if (
+        error instanceof ApiError && error.status === 404 &&
+        error.responseMessage === "No hay un delivery disponible para la distancia y ubicacion indicadas"
+      ) {
+        return { error: { message: deliveryUnavailableMessage(address.city), retryable: false } };
+      }
+      return { error: { message: "No se pudo calcular el costo de envío.", retryable: true } };
     }
   };
   const [calculatingShipping, setCalculatingShipping] = useState(false);
@@ -674,7 +688,7 @@ export const CheckoutAdress = ({
     setShippingError(null);
 
     try {
-      const shippingInfo = await calculateShippingCost(pendingDistance, formData);
+      const { quote: shippingInfo, error } = await calculateShippingCost(pendingDistance, formData);
       if (!isCurrentRequest()) return;
       if (shippingInfo) {
         setConfirmedAddress(pendingResolvedAddress);
@@ -683,7 +697,7 @@ export const CheckoutAdress = ({
         setPendingDistance(null);
         setIsManualMapEnabled(false);
       } else {
-        setShippingError({ message: "No se pudo calcular el costo de envÃ­o.", retryable: true });
+        setShippingError(error);
         setShowShippingErrorModal(true);
         setShippingData(null);
       }
@@ -815,13 +829,13 @@ export const CheckoutAdress = ({
 
         setIsManualMapEnabled(false);
 
-        const shippingInfo = await calculateShippingCost(previewDistanceValue, address);
+        const { quote: shippingInfo, error } = await calculateShippingCost(previewDistanceValue, address);
         if (!isCurrentRequest()) return;
         if (shippingInfo) {
           setConfirmedAddress(data.destinationResolved);
           setShippingData(shippingInfo);
         } else {
-          setShippingError({ message: "No se pudo calcular el costo de envío.", retryable: true });
+          setShippingError(error);
           setShowShippingErrorModal(true);
           setShippingData(null);
         }

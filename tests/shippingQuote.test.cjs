@@ -1,13 +1,20 @@
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 const test = require("node:test");
+const vm = require("node:vm");
+const { transform } = require("sucrase");
 
 require("sucrase/register/ts");
 
 const {
   buildShippingAddressFingerprint,
   buildShippingOrderPayloadFields,
+  deliveryUnavailableMessage,
   isShippingQuoteCurrent,
+  resolveShippingDepartment,
 } = require("../src/utils/shippingQuote.ts");
+const { buildOrderAddressPayload } = require("../src/utils/orderAddress.ts");
 
 const address = {
   street: "Sarmiento",
@@ -16,6 +23,95 @@ const address = {
   city: "Godoy Cruz",
   postalCode: "5501",
 };
+
+test("la equivalencia de cotización tolera mayúsculas y espacios sin afectar otras localidades", () => {
+  assert.equal(resolveShippingDepartment("  LA   Consulta- san   CARLOS  "), "San Carlos");
+  assert.equal(resolveShippingDepartment("  Godoy Cruz  "), "Godoy Cruz");
+  assert.equal(resolveShippingDepartment("Otra localidad - San Carlos"), "Otra localidad - San Carlos");
+});
+
+test("la cotización con pin conserva la localidad en Maps y facturación y usa San Carlos para la tarifa", async () => {
+  const source = fs.readFileSync(path.join(__dirname, "../src/components/checkout/CheckoutAdress.tsx"), "utf8");
+  const costSource = source.slice(
+    source.indexOf("const calculateShippingCost ="),
+    source.indexOf("const [calculatingShipping")
+  );
+  const distanceSource = source.slice(
+    source.indexOf("const fetchDistance ="),
+    source.indexOf("// La cotización puede esperar")
+  );
+  const { code } = transform(`${costSource}\n${distanceSource}`.replace("import.meta.env.DEV", "false"), {
+    transforms: ["typescript"],
+  });
+  const destination = {
+    ...address,
+    city: "La Consulta - San Carlos",
+    pin: { latitud: -33.74, longitud: -69.12 },
+  };
+  const noop = () => {};
+  let mapsRequest;
+  let costRequest;
+  let shippingQuote;
+  const fetchDistance = vm.runInNewContext(`${code}\nfetchDistance`, {
+    API_URL: "https://api.example",
+    BEARER_TOKEN: "test",
+    ENABLE_DISTANCE_SIMULATION: false,
+    ENABLE_SHIPPING_MAP_PREVIEW: true,
+    URLSearchParams,
+    console: { log: noop, error: noop },
+    buildShippingAddressFingerprint,
+    resolveShippingDepartment,
+    resetConfirmedShipping: noop,
+    canCalculateDistance: () => true,
+    isMountedRef: { current: true },
+    shippingRequestRef: { current: 0 },
+    addressFingerprintRef: { current: buildShippingAddressFingerprint(destination) },
+    setCalculatingShipping: noop,
+    setIsManualMapEnabled: noop,
+    setConfirmedAddress: noop,
+    setShippingData: (value) => { shippingQuote = value; },
+    setShippingError: (error) => assert.fail(error.message),
+    fetch: async (url, { body }) => {
+      mapsRequest = { url, body: JSON.parse(body) };
+      return { ok: true, json: async () => ({ distance: "110 km", destinationResolved: "Sarmiento 123" }) };
+    },
+    apiFetch: async (url) => {
+      costRequest = new URL(url, "https://api.example");
+      return { itemId: "ENV-VU-UCO-EXPENVSER", costoTotal: 7999 };
+    },
+  });
+
+  await fetchDistance(destination, true);
+  assert.equal(mapsRequest.url, "https://api.example/maps/distance");
+  assert.equal(mapsRequest.body.city, "La Consulta - San Carlos");
+  assert.deepEqual(mapsRequest.body.pin, destination.pin);
+  assert.equal(costRequest.pathname, "/stk-item/costo/110");
+  assert.equal(costRequest.searchParams.get("departamento"), "San Carlos");
+  assert.equal(shippingQuote.itemId, "ENV-VU-UCO-EXPENVSER");
+  assert.equal(isShippingQuoteCurrent(shippingQuote, destination), true);
+  assert.equal(isShippingQuoteCurrent({ ...shippingQuote, departamentoEnvio: destination.city }, destination), false);
+  assert.equal(isShippingQuoteCurrent(shippingQuote, { ...destination, number: "125" }), false);
+  assert.equal(isShippingQuoteCurrent(shippingQuote, { ...destination, city: "San Carlos" }), false);
+  assert.deepEqual(buildShippingOrderPayloadFields("shipping", shippingQuote, shippingQuote.costoTotal), {
+    costo_envio: 7999,
+    distancia_envio: 110,
+    provincia_envio: "Mendoza",
+    departamento_envio: "San Carlos",
+  });
+  const orderAddress = buildOrderAddressPayload({ originalAddress: destination, googleFormattedAddress: "Sarmiento 123" });
+  assert.equal(orderAddress.billing_address.city, "La Consulta - San Carlos");
+});
+
+test("el mensaje sin delivery incluye la localidad y el departamento", () => {
+  assert.equal(
+    deliveryUnavailableMessage("La Consulta - San Carlos"),
+    "No hay un delivery disponible para La Consulta, San Carlos"
+  );
+  assert.equal(
+    deliveryUnavailableMessage("Godoy Cruz"),
+    "No hay un delivery disponible para Godoy Cruz"
+  );
+});
 
 const quote = {
   distanciaEnvio: 18,
