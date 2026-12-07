@@ -3,7 +3,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ShippingInfoModal } from "./ShippingInfoModal";
 import { apiFetch } from "../../services/api";
 import type { ShippingQuote } from "../../types";
-import { buildShippingAddressFingerprint, type ShippingAddress } from "../../utils/shippingQuote";
+import {
+  buildShippingAddressFingerprint,
+  type PrefilledShippingAddress,
+  type ShippingAddress,
+} from "../../utils/shippingQuote";
 import { normalizeMapsUrl } from "../../utils/orderAddress";
 import {
   getKnownShippingZone,
@@ -20,7 +24,7 @@ type Props = {
   setDeliveryMethod: (method: "pickup" | "shipping") => void;
   confirmedAddress: string | null;
   setConfirmedAddress: (address: string | null) => void;
-  prefilledShippingAddress: ShippingAddress | null;
+  prefilledShippingAddress: PrefilledShippingAddress | null;
   onConsumePrefilledShippingAddress: () => void;
   areCheckoutFieldsDisabled: boolean;
   isPrefilledAddressLocked: boolean;
@@ -284,11 +288,10 @@ const getMarkerPosition = (
   const position = marker?.position;
   if (!position) return null;
 
-  if (typeof position.lat === "function" && typeof position.lng === "function") {
-    return { lat: position.lat(), lng: position.lng() };
-  }
-
-  return { lat: position.lat, lng: position.lng };
+  return {
+    lat: typeof position.lat === "function" ? position.lat() : position.lat,
+    lng: typeof position.lng === "function" ? position.lng() : position.lng,
+  };
 };
 
 const GoogleMapPicker = ({
@@ -495,7 +498,7 @@ export const CheckoutAdress = ({
   const manualMapSectionRef = useRef<HTMLDivElement>(null);
   const shippingRequestRef = useRef(0);
   const isMountedRef = useRef(false);
-  const consumedPrefilledAddressRef = useRef<ShippingAddress | null>(null);
+  const consumedPrefilledAddressRef = useRef<PrefilledShippingAddress | null>(null);
   const addressFingerprintRef = useRef("");
   const knownShippingZone = getKnownShippingZone(formData.city);
   const currentAddressFingerprint = buildShippingAddressFingerprint(formData);
@@ -697,7 +700,7 @@ export const CheckoutAdress = ({
     ? "Completá calle, altura (o marcá Sin número) y ciudad para calcular el envío."
     : "Calculamos distancia y costo antes de continuar.";
   // Función para obtener la distancia desde la API de Google
-  const fetchDistance = async (address: ShippingAddress, useSavedLocation = false) => {
+  const fetchDistance = async (address: PrefilledShippingAddress, useSavedLocation = false) => {
     resetConfirmedShipping();
     const requestId = ++shippingRequestRef.current;
     const addressFingerprint = buildShippingAddressFingerprint(address);
@@ -751,6 +754,7 @@ export const CheckoutAdress = ({
             province: "Mendoza",
             country: "Argentina",
             postalCode: address.postalCode || undefined,
+            pin: address.pin,
           }),
         });
         data = await response.json();
