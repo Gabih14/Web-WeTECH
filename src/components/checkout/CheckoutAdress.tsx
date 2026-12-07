@@ -559,15 +559,9 @@ export const CheckoutAdress = ({
       confirmedAddress ||
       `${formData.street}${formData.addressWithoutNumber ? "" : ` ${formData.number}`}, ${formData.city}, Mendoza, Argentina`
   );
-  const shouldFocusManualMap =
-    deliveryMethod === "shipping" &&
-    isManualMapEnabled &&
-    Boolean(GOOGLE_MAPS_API_KEY) &&
-    !confirmedAddress;
   const areAddressInputsDisabled =
-    areCheckoutFieldsDisabled || isPrefilledAddressLocked || shouldFocusManualMap;
-  const shouldHideCalculateShippingButton =
-    shouldFocusManualMap || Boolean(pendingResolvedAddress);
+    areCheckoutFieldsDisabled || isPrefilledAddressLocked;
+  const shouldHideCalculateShippingButton = Boolean(pendingResolvedAddress);
 
   const scrollManualMapIntoView = () => {
     window.requestAnimationFrame(() => {
@@ -763,40 +757,27 @@ export const CheckoutAdress = ({
         if (!isCurrentRequest()) return;
         console.log("Respuesta del backend:", data);
 
-        if (data.needsMoreSpecificAddress) {
-          onEditPrefilledAddress();
+        if (
+          data.needsMoreSpecificAddress || !response.ok || data.error || data.detail ||
+          !data.distance || !data.destinationResolved
+        ) {
+          const needsCorrection = data.needsMoreSpecificAddress ?? true;
+          const canSelectOnMap = needsCorrection && Boolean(GOOGLE_MAPS_API_KEY);
+          if (needsCorrection) onEditPrefilledAddress();
+          setIsManualMapEnabled(canSelectOnMap);
           setShippingError({
-            message: "Completá o corregí la dirección y volvé a calcular el envío.",
-            retryable: true,
-            variant: "warning",
-          });
-          setShowShippingErrorModal(true);
-          return;
-        }
-
-        if (!response.ok || data.error || data.detail) {
-          const needsManualMap = data.needsMoreSpecificAddress ?? true;
-          setIsManualMapEnabled(needsManualMap);
-          setShippingError({
-            message: needsManualMap
-              ? "No se pudo calcular automáticamente el envío. Arrastrá el pin en el mapa hasta la ubicación exacta donde querés recibirlo."
+            message: needsCorrection
+              ? "No pudimos ubicar la dirección. Completala o corregila y volvé a calcular el envío."
               : getShippingErrorMessage(data),
-            retryable: needsManualMap,
-            title: needsManualMap
-              ? "Indicá tu ubicación precisa en el mapa"
-              : "Error al calcular envío",
-            variant: needsManualMap ? "warning" : "error",
-            helperText: needsManualMap
-              ? "Los campos de dirección quedan bloqueados para que puedas ajustar el pin sin cambiar los datos cargados."
+            retryable: needsCorrection,
+            title: needsCorrection ? "Revisá la dirección de entrega" : "Error al calcular envío",
+            variant: needsCorrection ? "warning" : "error",
+            helperText: canSelectOnMap
+              ? "También podés arrastrar el pin en el mapa hasta el lugar exacto de entrega."
               : undefined,
-            actionText: needsManualMap ? "Ir al mapa" : undefined,
+            actionText: canSelectOnMap ? "Ir al mapa" : undefined,
           });
           setShowShippingErrorModal(true);
-          setConfirmedAddress(null);
-          setShippingData(null);
-          if (needsManualMap) {
-            scrollManualMapIntoView();
-          }
           return;
         }
       }
@@ -1360,7 +1341,7 @@ export const CheckoutAdress = ({
                     type="button"
                     onClick={() => {
                       setShowShippingErrorModal(false);
-                      if (shippingError.variant === "warning") {
+                      if (isManualMapEnabled) {
                         scrollManualMapIntoView();
                       }
                     }}
