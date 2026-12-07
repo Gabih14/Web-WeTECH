@@ -3,19 +3,16 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ShippingInfoModal } from "./ShippingInfoModal";
 import { apiFetch } from "../../services/api";
 import type { ShippingQuote } from "../../types";
-import { buildShippingAddressFingerprint } from "../../utils/shippingQuote";
+import { buildShippingAddressFingerprint, type ShippingAddress } from "../../utils/shippingQuote";
+import { normalizeMapsUrl } from "../../utils/orderAddress";
 import {
   getKnownShippingZone,
 } from "../../utils/deliveryEstimate";
 
 type Props = {
-  formData: {
-    street: string;
-    number: string;
-    city: string;
-    postalCode: string;
+  formData: ShippingAddress & {
     observaciones: string;
-    addressWithoutNumber: boolean;
+    googleMapsUrl: string;
   };
   handleInputChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   setShippingData: (data: ShippingQuote | null) => void;
@@ -23,8 +20,9 @@ type Props = {
   setDeliveryMethod: (method: "pickup" | "shipping") => void;
   confirmedAddress: string | null;
   setConfirmedAddress: (address: string | null) => void;
-  setConfirmedAddressLink: (link: string | null) => void;
-  areAddressFieldsDisabled: boolean;
+  prefilledShippingAddress: ShippingAddress | null;
+  onConsumePrefilledShippingAddress: () => void;
+  areCheckoutFieldsDisabled: boolean;
   isPrefilledAddressLocked: boolean;
   onEditPrefilledAddress: () => void;
 };
@@ -174,6 +172,12 @@ const buildGoogleMapsSearchUrl = (address: string) =>
   `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
     address
   )}`;
+
+const canCalculateDistance = (address: ShippingAddress) => Boolean(
+  address.street.trim() &&
+  (address.number.trim() || address.addressWithoutNumber) &&
+  address.city.trim()
+);
 
 const hasRequiredGoogleMapsLibraries = (
   google: GoogleMapsApi | undefined
@@ -473,8 +477,9 @@ export const CheckoutAdress = ({
   setDeliveryMethod,
   confirmedAddress,
   setConfirmedAddress,
-  setConfirmedAddressLink,
-  areAddressFieldsDisabled,
+  prefilledShippingAddress,
+  onConsumePrefilledShippingAddress,
+  areCheckoutFieldsDisabled,
   isPrefilledAddressLocked,
   onEditPrefilledAddress,
 }: Props) => {
@@ -489,24 +494,26 @@ export const CheckoutAdress = ({
   const streetInputRef = useRef<HTMLInputElement>(null);
   const manualMapSectionRef = useRef<HTMLDivElement>(null);
   const shippingRequestRef = useRef(0);
+  const isMountedRef = useRef(false);
+  const consumedPrefilledAddressRef = useRef<ShippingAddress | null>(null);
   const addressFingerprintRef = useRef("");
   const knownShippingZone = getKnownShippingZone(formData.city);
   const currentAddressFingerprint = buildShippingAddressFingerprint(formData);
   addressFingerprintRef.current = currentAddressFingerprint;
-  const isShippingFormComplete = Boolean(
-    formData.street &&
-    (formData.number || formData.addressWithoutNumber) &&
-    formData.city &&
-    formData.postalCode
-  );
+  const isShippingFormComplete = canCalculateDistance(formData);
+
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => { isMountedRef.current = false; };
+  }, []);
   // Función para calcular el costo de envío
-  const calculateShippingCost = async (distance: number): Promise<ShippingQuote | null> => {
+  const calculateShippingCost = async (distance: number, address: ShippingAddress): Promise<ShippingQuote | null> => {
     try {
       // Redondear la distancia al entero más cercano para el endpoint
       const roundedDistance = Math.round(distance);
       const query = new URLSearchParams({
         provincia: "Mendoza",
-        departamento: formData.city.trim(),
+        departamento: address.city.trim(),
       });
       const response = await apiFetch(
         `/stk-item/costo/${roundedDistance}?${query.toString()}`
@@ -524,8 +531,8 @@ export const CheckoutAdress = ({
       return {
         distanciaEnvio: roundedDistance,
         provinciaEnvio: "Mendoza",
-        departamentoEnvio: formData.city.trim(),
-        addressFingerprint: buildShippingAddressFingerprint(formData),
+        departamentoEnvio: address.city.trim(),
+        addressFingerprint: buildShippingAddressFingerprint(address),
         itemId,
         costoTotal,
       };
@@ -558,7 +565,7 @@ export const CheckoutAdress = ({
     Boolean(GOOGLE_MAPS_API_KEY) &&
     !confirmedAddress;
   const areAddressInputsDisabled =
-    areAddressFieldsDisabled || shouldFocusManualMap;
+    areCheckoutFieldsDisabled || isPrefilledAddressLocked || shouldFocusManualMap;
   const shouldHideCalculateShippingButton =
     shouldFocusManualMap || Boolean(pendingResolvedAddress);
 
@@ -578,13 +585,14 @@ export const CheckoutAdress = ({
     setPendingDistance(null);
     setIsManualMapEnabled(false);
     setConfirmedAddress(null);
-    setConfirmedAddressLink(null);
     setShippingData(null);
+    setShowShippingErrorModal(false);
   };
 
   const editAddressFromMap = () => {
-    if (areAddressFieldsDisabled) return;
+    if (areCheckoutFieldsDisabled) return;
 
+    onEditPrefilledAddress();
     resetConfirmedShipping();
     window.requestAnimationFrame(() => {
       streetInputRef.current?.focus();
@@ -597,13 +605,12 @@ export const CheckoutAdress = ({
       shippingRequestRef.current += 1;
       setCalculatingShipping(false);
       setConfirmedAddress(null);
-      setConfirmedAddressLink(null);
       setShippingData(null);
       setIsManualMapEnabled(true);
       setPendingResolvedAddress(selection.address);
       setPendingDistance(selection.distanceKm);
     },
-    [setConfirmedAddress, setConfirmedAddressLink, setShippingData]
+    [setConfirmedAddress, setShippingData]
   );
 
   const renderMap = (
@@ -645,12 +652,11 @@ export const CheckoutAdress = ({
   const handleAddressInputChange = (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
-    if (areAddressFieldsDisabled) return;
+    if (areAddressInputsDisabled) return;
 
     handleInputChange(event as React.ChangeEvent<HTMLInputElement>);
 
     if (
-      ENABLE_SHIPPING_MAP_PREVIEW &&
       ["street", "number", "city", "postalCode", "addressWithoutNumber"].includes(event.target.name)
     ) {
       resetConfirmedShipping();
@@ -665,17 +671,16 @@ export const CheckoutAdress = ({
     const requestId = ++shippingRequestRef.current;
     const addressFingerprint = addressFingerprintRef.current;
     const isCurrentRequest = () =>
-      requestId === shippingRequestRef.current &&
+      isMountedRef.current && requestId === shippingRequestRef.current &&
       addressFingerprint === addressFingerprintRef.current;
     setCalculatingShipping(true);
     setShippingError(null);
 
     try {
-      const shippingInfo = await calculateShippingCost(pendingDistance);
+      const shippingInfo = await calculateShippingCost(pendingDistance, formData);
       if (!isCurrentRequest()) return;
       if (shippingInfo) {
         setConfirmedAddress(pendingResolvedAddress);
-        setConfirmedAddressLink(buildGoogleMapsSearchUrl(pendingResolvedAddress));
         setShippingData(shippingInfo);
         setPendingResolvedAddress(null);
         setPendingDistance(null);
@@ -686,7 +691,7 @@ export const CheckoutAdress = ({
         setShippingData(null);
       }
     } finally {
-      if (requestId === shippingRequestRef.current) {
+      if (isMountedRef.current && requestId === shippingRequestRef.current) {
         setCalculatingShipping(false);
       }
     }
@@ -694,24 +699,22 @@ export const CheckoutAdress = ({
 
   const isCalculateShippingDisabled =
     calculatingShipping || !isShippingFormComplete;
-  const calculateShippingHelpText = isCalculateShippingDisabled
-    ? "Completá la dirección para calcular el envío."
+  const calculateShippingHelpText = !isShippingFormComplete
+    ? "Completá calle, altura (o marcá Sin número) y ciudad para calcular el envío."
     : "Calculamos distancia y costo antes de continuar.";
   // Función para obtener la distancia desde la API de Google
-  const fetchDistance = async () => {
-    if (ENABLE_SHIPPING_MAP_PREVIEW) {
-      resetConfirmedShipping();
-    }
+  const fetchDistance = async (address: ShippingAddress, useSavedLocation = false) => {
+    resetConfirmedShipping();
     const requestId = ++shippingRequestRef.current;
-    const addressFingerprint = addressFingerprintRef.current;
+    const addressFingerprint = buildShippingAddressFingerprint(address);
     const isCurrentRequest = () =>
-      requestId === shippingRequestRef.current &&
+      isMountedRef.current && requestId === shippingRequestRef.current &&
       addressFingerprint === addressFingerprintRef.current;
     setCalculatingShipping(true);
     try {
-      if (!isShippingFormComplete) {
+      if (!canCalculateDistance(address)) {
         setShippingError({
-          message: "Completa calle, numero o marca sin numero, ciudad y codigo postal para calcular el envio.",
+          message: "Completá calle, altura (o marcá Sin número) y ciudad para calcular el envío.",
           retryable: true,
         });
         setShowShippingErrorModal(true);
@@ -747,18 +750,29 @@ export const CheckoutAdress = ({
           method: "POST",
           headers: { "Authorization": `Bearer ${BEARER_TOKEN}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            address: formData.addressWithoutNumber
-              ? formData.street
-              : `${formData.street} ${formData.number}`,
-            city: formData.city,
+            address: address.addressWithoutNumber
+              ? address.street
+              : `${address.street} ${address.number}`,
+            city: address.city,
             province: "Mendoza",
             country: "Argentina",
-            postalCode: formData.postalCode,
+            postalCode: address.postalCode || undefined,
           }),
         });
         data = await response.json();
         if (!isCurrentRequest()) return;
         console.log("Respuesta del backend:", data);
+
+        if (data.needsMoreSpecificAddress) {
+          onEditPrefilledAddress();
+          setShippingError({
+            message: "Completá o corregí la dirección y volvé a calcular el envío.",
+            retryable: true,
+            variant: "warning",
+          });
+          setShowShippingErrorModal(true);
+          return;
+        }
 
         if (!response.ok || data.error || data.detail) {
           const needsManualMap = data.needsMoreSpecificAddress ?? true;
@@ -779,7 +793,6 @@ export const CheckoutAdress = ({
           });
           setShowShippingErrorModal(true);
           setConfirmedAddress(null);
-          setConfirmedAddressLink(null);
           setShippingData(null);
           if (needsManualMap) {
             scrollManualMapIntoView();
@@ -799,30 +812,28 @@ export const CheckoutAdress = ({
           return;
         }
 
-        if (ENABLE_SHIPPING_MAP_PREVIEW) {
+        if (ENABLE_SHIPPING_MAP_PREVIEW && !useSavedLocation) {
           setPendingResolvedAddress(data.destinationResolved);
           setPendingDistance(previewDistanceValue);
           return;
         }
 
-        const isConfirmed = window.confirm(
+        const isConfirmed = useSavedLocation || window.confirm(
           `¿Este es tu domicilio?\n\n${data.destinationResolved}\n\nPresiona "Aceptar" si es correcto, o "Cancelar" para volver a intentarlo con datos más precisos.`
         );
 
         if (!isConfirmed) {
           setCalculatingShipping(false);
           setConfirmedAddress(null);
-          setConfirmedAddressLink(null);
           return;
         }
 
-        setConfirmedAddress(data.destinationResolved);
-        setConfirmedAddressLink(buildGoogleMapsSearchUrl(data.destinationResolved));
         setIsManualMapEnabled(false);
 
-        const shippingInfo = await calculateShippingCost(previewDistanceValue);
+        const shippingInfo = await calculateShippingCost(previewDistanceValue, address);
         if (!isCurrentRequest()) return;
         if (shippingInfo) {
+          setConfirmedAddress(data.destinationResolved);
           setShippingData(shippingInfo);
         } else {
           setShippingError({ message: "No se pudo calcular el costo de envío.", retryable: true });
@@ -841,23 +852,31 @@ export const CheckoutAdress = ({
       setIsManualMapEnabled(false);
       setShowShippingErrorModal(true);
     } finally {
-      if (requestId === shippingRequestRef.current) {
+      if (isMountedRef.current && requestId === shippingRequestRef.current) {
         setCalculatingShipping(false);
       }
     }
   };
 
+  // La cotización puede esperar hasta que el cliente elija envío en este paso.
+  useEffect(() => {
+    if (
+      deliveryMethod !== "shipping" ||
+      !prefilledShippingAddress ||
+      consumedPrefilledAddressRef.current === prefilledShippingAddress ||
+      buildShippingAddressFingerprint(prefilledShippingAddress) !== currentAddressFingerprint
+    ) return;
+
+    consumedPrefilledAddressRef.current = prefilledShippingAddress;
+    onConsumePrefilledShippingAddress();
+    void fetchDistance(prefilledShippingAddress, Boolean(normalizeMapsUrl(formData.googleMapsUrl)));
+  });
+
   // Cuando cambia el método de entrega:
   const handleDeliveryMethod = (method: "pickup" | "shipping") => {
     setDeliveryMethod(method);
     if (method === "pickup") {
-      shippingRequestRef.current += 1;
-      setCalculatingShipping(false);
-      setShippingData(null);
-      setPendingResolvedAddress(null);
-      setPendingDistance(null);
-      setIsManualMapEnabled(false);
-      setConfirmedAddressLink(null);
+      resetConfirmedShipping();
     }
     // Si es shipping, el costo se calcula con fetchDistance
   };
@@ -1075,6 +1094,9 @@ export const CheckoutAdress = ({
                 className="mt-1 p-2 block w-full rounded-md border-2 border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:text-gray-500 disabled:cursor-not-allowed"
                 placeholder="Ej: 5501"
               />
+              {deliveryMethod === "shipping" && !formData.postalCode.trim() && (
+                <p className="mt-1 text-xs text-gray-600">Completá el código postal para continuar con el pedido.</p>
+              )}
             </div>
           </div>
           <div>
@@ -1123,7 +1145,7 @@ export const CheckoutAdress = ({
                   <button
                     type="button"
                     onClick={() => {
-                      void fetchDistance();
+                      void fetchDistance(formData);
                     }}
                     disabled={isCalculateShippingDisabled || calculatingShipping}
                     aria-busy={calculatingShipping}

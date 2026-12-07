@@ -24,6 +24,17 @@ export type OrderAddressPayload = {
   };
 };
 
+export const normalizeMapsUrl = (value?: string | null): string | null => {
+  if (!value) return null;
+
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : null;
+  } catch {
+    return null;
+  }
+};
+
 export const buildOrderAddressPayload = ({
   originalAddress,
   googleFormattedAddress,
@@ -56,16 +67,9 @@ export const buildOrderAddressPayload = ({
     },
   };
 
-  if (googleMapsUrl) {
-    try {
-      const direccionLinkUrl = new URL(googleMapsUrl);
-
-      if (["http:", "https:"].includes(direccionLinkUrl.protocol)) {
-        payload.direccion_link = direccionLinkUrl.toString();
-      }
-    } catch {
-      // El link es opcional: si llega mal formado, no bloquea la creación del pedido.
-    }
+  const direccionLink = normalizeMapsUrl(googleMapsUrl);
+  if (direccionLink) {
+    payload.direccion_link = direccionLink;
   }
 
   return payload;

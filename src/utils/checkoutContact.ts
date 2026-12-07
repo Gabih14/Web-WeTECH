@@ -11,6 +11,7 @@ export function emptyCheckoutCustomer() {
   return {
     name: "", firstName: "", lastName: "", email: "", phone: "",
     street: "", number: "", city: "", postalCode: "", addressWithoutNumber: false,
+    googleMapsUrl: "",
     billingStreet: "", billingNumber: "", billingCity: "", billingPostalCode: "",
   };
 }

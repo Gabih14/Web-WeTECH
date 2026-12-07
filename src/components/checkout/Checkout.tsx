@@ -57,6 +57,7 @@ import { buildOrderAddressPayload } from "../../utils/orderAddress";
 import {
   buildShippingOrderPayloadFields,
   isShippingQuoteCurrent,
+  type ShippingAddress,
 } from "../../utils/shippingQuote";
 import {
   clearStoredCoupon,
@@ -129,7 +130,7 @@ export default function Checkout() {
   });
 
   const [confirmedAddress, setConfirmedAddress] = useState<string | null>(null);
-  const [confirmedAddressLink, setConfirmedAddressLink] = useState<string | null>(null);
+  const [prefilledShippingAddress, setPrefilledShippingAddress] = useState<ShippingAddress | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useMediaQuery("(max-width: 768px)"); // Detecta si es móvil
@@ -532,8 +533,7 @@ export default function Checkout() {
         addressWithoutNumber: formData.addressWithoutNumber,
       },
       googleFormattedAddress: confirmedAddress,
-      googleMapsUrl:
-        deliveryMethod === "shipping" ? confirmedAddressLink : null,
+      googleMapsUrl: formData.googleMapsUrl,
     });
 
     const cleanCuit = normalizeCuitCuil(formData.cuit); // Remover guiones y caracteres no numéricos
@@ -788,6 +788,11 @@ export default function Checkout() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, checked } = e.target;
+    const changesLocation = ["street", "number", "city", "addressWithoutNumber"].includes(name);
+
+    if (changesLocation || name === "postalCode") {
+      setPrefilledShippingAddress(null);
+    }
 
     if (name === "addressWithoutNumber") {
       setFormData((prev) => ({
@@ -795,6 +800,7 @@ export default function Checkout() {
         addressWithoutNumber: checked,
         number: checked ? "" : prev.number,
         billingNumber: checked ? "" : prev.billingNumber,
+        googleMapsUrl: "",
       }));
       return;
     }
@@ -819,8 +825,8 @@ export default function Checkout() {
       setContacts(emptyCheckoutContacts());
       setCanEditSavedContacts(false);
       setIsPrefilledAddressLocked(false);
+      setPrefilledShippingAddress(null);
       setConfirmedAddress(null);
-      setConfirmedAddressLink(null);
       setShippingData(null);
       setClienteLookupMessage("");
       setClienteRetryAt(null);
@@ -838,7 +844,7 @@ export default function Checkout() {
         return next;
       }
 
-      return { ...prev, [name]: nextValue };
+      return { ...prev, [name]: nextValue, ...(changesLocation ? { googleMapsUrl: "" } : {}) };
     });
   };
 
@@ -879,12 +885,20 @@ export default function Checkout() {
         email: contactAfterLookup(clienteData.emailHint, formDataRef.current.email),
         telefono: contactAfterLookup(clienteData.telefonoHint, formDataRef.current.phone),
       });
-      setIsPrefilledAddressLocked(Boolean(
-        clienteData.calle && clienteData.ciudad && clienteData.codigoPostal &&
-        (["street", "number", "city", "postalCode", "addressWithoutNumber"] as const).every(
-          (field) => formDataRef.current[field] === formAtRequestStart[field]
-        )
-      ));
+      const addressUnchanged = (["street", "number", "city", "postalCode", "addressWithoutNumber"] as const).every(
+        (field) => formDataRef.current[field] === formAtRequestStart[field]
+      );
+      const canQuotePrefilledAddress = addressUnchanged && Boolean(
+        clienteData.calle && clienteData.numero && clienteData.ciudad
+      );
+      setIsPrefilledAddressLocked(canQuotePrefilledAddress && Boolean(clienteData.codigoPostal));
+      setPrefilledShippingAddress(canQuotePrefilledAddress ? {
+        street: clienteData.calle,
+        number: clienteData.numero,
+        city: clienteData.ciudad,
+        postalCode: clienteData.codigoPostal || formDataRef.current.postalCode,
+        addressWithoutNumber: false,
+      } : null);
       const fetchedDocumentType = getDocumentType(cuit);
       const fetchedPersonalName = splitPersonalNameFromRazonSocial(
         clienteData.nombre
@@ -904,6 +918,7 @@ export default function Checkout() {
         return {
           ...prev,
           observaciones: unchanged("observaciones") ? clienteData.observaciones : prev.observaciones,
+          googleMapsUrl: unchanged("googleMapsUrl") ? clienteData.direccionLink ?? "" : prev.googleMapsUrl,
           name: unchanged("name") && fetchedDocumentType === "cuit" && clienteData.nombre
             ? clienteData.nombre : prev.name,
           firstName: unchanged("firstName") && fetchedDocumentType === "cuil" && fetchedPersonalName.firstName
@@ -914,7 +929,7 @@ export default function Checkout() {
           number: unchanged("number") && clienteData.numero ? clienteData.numero : prev.number,
           addressWithoutNumber:
             unchanged("addressWithoutNumber") && unchanged("number") && clienteData.calle
-              ? !clienteData.numero
+              ? false
               : prev.addressWithoutNumber,
           city: unchanged("city") && clienteData.ciudad ? clienteData.ciudad : prev.city,
           postalCode: unchanged("postalCode") && clienteData.codigoPostal
@@ -1296,8 +1311,9 @@ export default function Checkout() {
             setDeliveryMethod={setDeliveryMethod}
             confirmedAddress={confirmedAddress}
             setConfirmedAddress={setConfirmedAddress}
-            setConfirmedAddressLink={setConfirmedAddressLink}
-            areAddressFieldsDisabled={areEditableCheckoutFieldsDisabled || isPrefilledAddressLocked}
+            prefilledShippingAddress={prefilledShippingAddress}
+            onConsumePrefilledShippingAddress={() => setPrefilledShippingAddress(null)}
+            areCheckoutFieldsDisabled={areEditableCheckoutFieldsDisabled}
             isPrefilledAddressLocked={isPrefilledAddressLocked}
             onEditPrefilledAddress={() => setIsPrefilledAddressLocked(false)}
           />

@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { transform } = require("sucrase");
 
 const apiSource = fs.readFileSync(
   path.join(__dirname, "../src/services/api.ts"),
@@ -24,6 +25,41 @@ test("customer lookup uses the public POST endpoint without authorization", () =
   assert.match(lookup, /JSON\.stringify\(\{ cuit \}\)/);
   assert.doesNotMatch(lookup, /Authorization|BEARER_TOKEN|READ_API_TOKEN|apiFetch\(/);
   assert.doesNotMatch(apiSource, /\/vta-cliente\/\$\{cuit\}/);
+});
+
+test("customer lookup reads the saved Maps link and accepts null or missing links", async () => {
+  const lookupCode = apiSource.slice(
+    apiSource.indexOf("function cleanAddressValue"),
+    apiSource.indexOf("export async function apiFetch")
+  ) + apiSource.slice(
+    apiSource.indexOf("export async function fetchClienteByCuit"),
+    apiSource.indexOf("export async function verifyCoupon")
+  );
+  const link = "https://maps.app.goo.gl/ubicacion";
+  for (const [response, expectedLink] of [
+    [{ direccionLink: { link } }, link],
+    [{ direccionLink: null }, null],
+    [{}, null],
+  ]) {
+    const { code } = transform(lookupCode.replace("import.meta.env.DEV", "false"), {
+      transforms: ["typescript", "imports"],
+    });
+    const context = {
+      exports: {},
+      API_BASE_URL: "https://api.example",
+      fetch: async () => ({
+        ok: true,
+        json: async () => ({
+          ...response,
+          direccionSeparada: { calle: "Dorrego", numero: "229", ciudad: "Mendoza" },
+        }),
+      }),
+    };
+    vm.runInNewContext(code, context);
+    const customer = await context.exports.fetchClienteByCuit("20432802281");
+    assert.equal(customer.direccionLink, expectedLink);
+    assert.equal(customer.numero, "229");
+  }
 });
 
 test("checkout keeps masked contact data as hints only", () => {
