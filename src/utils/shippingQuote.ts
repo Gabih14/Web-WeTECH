@@ -23,6 +23,11 @@ export const deliveryUnavailableMessage = (city: string): string => {
 const normalizeLocationPart = (value: string): string =>
   value.trim().replace(/\s+/g, " ").toLocaleLowerCase("es-AR");
 
+export const resolveShippingDepartment = (city: string): string =>
+  /^la consulta\s*-\s*san carlos$/.test(normalizeLocationPart(city))
+    ? "San Carlos"
+    : city.trim();
+
 export const buildShippingAddressFingerprint = (
   address: ShippingAddress
 ): string =>
@@ -50,7 +55,7 @@ export const isShippingQuoteCurrent = (
       normalizeLocationPart(quote.provinciaEnvio) ===
         normalizeLocationPart(province) &&
       normalizeLocationPart(quote.departamentoEnvio) ===
-        normalizeLocationPart(address.city) &&
+        normalizeLocationPart(resolveShippingDepartment(address.city)) &&
       quote.addressFingerprint === buildShippingAddressFingerprint(address)
   );
 

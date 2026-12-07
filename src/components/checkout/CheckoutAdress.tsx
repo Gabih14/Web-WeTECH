@@ -6,6 +6,7 @@ import type { ShippingQuote } from "../../types";
 import {
   buildShippingAddressFingerprint,
   deliveryUnavailableMessage,
+  resolveShippingDepartment,
   type PrefilledShippingAddress,
   type ShippingAddress,
 } from "../../utils/shippingQuote";
@@ -518,9 +519,10 @@ export const CheckoutAdress = ({
     try {
       // Redondear la distancia al entero más cercano para el endpoint
       const roundedDistance = Math.round(distance);
+      const department = resolveShippingDepartment(address.city);
       const query = new URLSearchParams({
         provincia: "Mendoza",
-        departamento: address.city.trim(),
+        departamento: department,
       });
       const response = await apiFetch(
         `/stk-item/costo/${roundedDistance}?${query.toString()}`
@@ -539,7 +541,7 @@ export const CheckoutAdress = ({
         quote: {
           distanciaEnvio: roundedDistance,
           provinciaEnvio: "Mendoza",
-          departamentoEnvio: address.city.trim(),
+          departamentoEnvio: department,
           addressFingerprint: buildShippingAddressFingerprint(address),
           itemId,
           costoTotal,
