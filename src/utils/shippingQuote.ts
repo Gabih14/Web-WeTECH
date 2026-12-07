@@ -8,6 +8,13 @@ export type ShippingAddress = {
   postalCode: string;
 };
 
+export type ShippingPin = {
+  latitud: number;
+  longitud: number;
+};
+
+export type PrefilledShippingAddress = ShippingAddress & { pin?: ShippingPin };
+
 const normalizeLocationPart = (value: string): string =>
   value.trim().replace(/\s+/g, " ").toLocaleLowerCase("es-AR");
 

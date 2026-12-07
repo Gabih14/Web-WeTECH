@@ -27,7 +27,7 @@ test("customer lookup uses the public POST endpoint without authorization", () =
   assert.doesNotMatch(apiSource, /\/vta-cliente\/\$\{cuit\}/);
 });
 
-test("customer lookup reads the saved Maps link and accepts null or missing links", async () => {
+test("customer lookup reads the saved Maps link and pin when present", async () => {
   const lookupCode = apiSource.slice(
     apiSource.indexOf("function cleanAddressValue"),
     apiSource.indexOf("export async function apiFetch")
@@ -36,7 +36,9 @@ test("customer lookup reads the saved Maps link and accepts null or missing link
     apiSource.indexOf("export async function verifyCoupon")
   );
   const link = "https://maps.app.goo.gl/ubicacion";
-  for (const [response, expectedLink] of [
+  const pin = { latitud: -32.99, longitud: -68.79 };
+  for (const [response, expectedLink, expectedPin] of [
+    [{ direccionLink: { link, pin } }, link, pin],
     [{ direccionLink: { link } }, link],
     [{ direccionLink: null }, null],
     [{}, null],
@@ -58,6 +60,7 @@ test("customer lookup reads the saved Maps link and accepts null or missing link
     vm.runInNewContext(code, context);
     const customer = await context.exports.fetchClienteByCuit("20432802281");
     assert.equal(customer.direccionLink, expectedLink);
+    assert.deepEqual(customer.pin, expectedPin);
     assert.equal(customer.numero, "229");
   }
 });

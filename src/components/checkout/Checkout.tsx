@@ -57,7 +57,7 @@ import { buildOrderAddressPayload } from "../../utils/orderAddress";
 import {
   buildShippingOrderPayloadFields,
   isShippingQuoteCurrent,
-  type ShippingAddress,
+  type PrefilledShippingAddress,
 } from "../../utils/shippingQuote";
 import {
   clearStoredCoupon,
@@ -130,7 +130,7 @@ export default function Checkout() {
   });
 
   const [confirmedAddress, setConfirmedAddress] = useState<string | null>(null);
-  const [prefilledShippingAddress, setPrefilledShippingAddress] = useState<ShippingAddress | null>(null);
+  const [prefilledShippingAddress, setPrefilledShippingAddress] = useState<PrefilledShippingAddress | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useMediaQuery("(max-width: 768px)"); // Detecta si es móvil
@@ -898,6 +898,7 @@ export default function Checkout() {
         city: clienteData.ciudad,
         postalCode: clienteData.codigoPostal || formDataRef.current.postalCode,
         addressWithoutNumber: false,
+        pin: clienteData.pin,
       } : null);
       const fetchedDocumentType = getDocumentType(cuit);
       const fetchedPersonalName = splitPersonalNameFromRazonSocial(

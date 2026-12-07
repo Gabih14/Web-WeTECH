@@ -1,5 +1,6 @@
 // src/services/api.ts
 import { Coupon } from "../types";
+import type { ShippingPin } from "../utils/shippingQuote";
 import {
   createClerkAuthorizationHeaders,
   type SessionTokenGetter,
@@ -194,6 +195,7 @@ export type ClienteConsulta = {
   ciudad: string;
   codigoPostal: string;
   direccionLink: string | null;
+  pin?: ShippingPin;
 };
 
 type ClienteConsultaApiResponse = {
@@ -201,7 +203,7 @@ type ClienteConsultaApiResponse = {
   observaciones?: string | null;
   email: string | null;
   telefono: string | null;
-  direccionLink?: { link: string } | null;
+  direccionLink?: { link: string; pin?: ShippingPin } | null;
   direccionSeparada: {
     calle: string | null;
     numero: string | null;
@@ -240,6 +242,7 @@ export async function fetchClienteByCuit(cuit: string): Promise<ClienteConsulta>
     ciudad: cleanAddressValue(data.direccionSeparada?.ciudad),
     codigoPostal: cleanAddressValue(data.direccionSeparada?.codigoPostal),
     direccionLink: data.direccionLink?.link?.trim() || null,
+    pin: data.direccionLink?.pin,
   };
 }
 
