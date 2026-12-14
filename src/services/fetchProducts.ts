@@ -319,7 +319,7 @@ export const fetchProducts = async ({
     // El backend ya arma los productos (agrupa variantes por atributos). Solo
     // aplicamos los filtros de publicación y mapeamos a la forma `Product`.
     let wholesaleCatalog = isWholesale && !!getToken;
-    const catalogRequest = wholesaleCatalog
+    const catalogRequest = wholesaleCatalog && getToken
       ? authenticatedApiFetch<{ minimumPurchaseKg: number; products: CatalogoProducto[] }>(
           "/stk-item/catalogo/mayorista",
           getToken,

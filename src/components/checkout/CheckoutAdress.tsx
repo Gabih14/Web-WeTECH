@@ -438,7 +438,7 @@ const GoogleMapPicker = ({
           initializeMap({ lat: location.lat(), lng: location.lng() });
         });
       })
-      .catch((error) => {
+      .catch(() => {
         console.error("GoogleMapPicker: no se pudo cargar Google Maps.");
         if (isMounted) setLoadError("No se pudo cargar el mapa interactivo.");
       });

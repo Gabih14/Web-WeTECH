@@ -47,7 +47,7 @@ export interface Product {
     stock: { [weight: string]: number };
     prices?: { [weight: string]: number };
     retailPrices?: { [weight: string]: number };
-    wholesalePrices?: { [weight: string]: number };
+    wholesalePrices?: { [weight: string]: number | undefined };
     invoicePrices?: { [weight: string]: number };
     promotionalPrices?: { [weight: string]: number };
     itemIds?: { [weight: string]: string };

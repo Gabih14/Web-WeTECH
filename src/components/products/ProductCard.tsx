@@ -16,7 +16,6 @@ import {
 import { useAddToCartFeedback } from "../../hooks/useAddToCartFeedback";
 import {
   getColorForWeight,
-  getFirstColorWithStock,
   getDefaultProductWeight,
   hasPurchasableStockInOtherColor,
   getPurchaseState,
