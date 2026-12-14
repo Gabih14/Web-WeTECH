@@ -1,7 +1,7 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useSearchParams } from "react-router-dom";
 import { RefreshCw } from "lucide-react";
-import { dashboardReadApiFetch } from "../services/api";
+import { apiFetch } from "../services/api";
 import SurveyModal from "../components/SurveyModal";
 import { formatCurrency } from "../utils/money";
 import { useCart } from "../context/CartContext";
@@ -82,6 +82,8 @@ const PaymentCallback = () => {
     searchParams.get("preference_id") ||
     searchParams.get("collection_id");
 
+  const currentExternalId = useRef(externalId);
+  currentExternalId.current = externalId;
   const surveyOrderKey = externalId || "sin-id";
 
   // Inyectar estilos de animación
@@ -375,9 +377,9 @@ const PaymentCallback = () => {
     if (!externalId || isRefreshing) return;
     try {
       setIsRefreshing(true);
-      const data: PedidoData = await dashboardReadApiFetch(`/pedido/${externalId}`);
+      const data: PedidoData = await apiFetch(`/pedido/${externalId}`);
+      if (currentExternalId.current !== externalId) return;
       setPedidoData(data);
-      console.log("Pedido refreshed:", data);
       if (data.estado === "APROBADO") setStatus(PaymentStatus.SUCCESS);
       else if (data.estado === "RECHAZADO" || data.estado === "CANCELADO") setStatus(PaymentStatus.FAIL);
       else setStatus(PaymentStatus.LOADING);
@@ -390,6 +392,10 @@ const PaymentCallback = () => {
   };
 
   useEffect(() => {
+    let active = true;
+    setPedidoData(null);
+    setError(null);
+    setStatus(PaymentStatus.LOADING);
     const fetchPedido = async () => {
       if (!externalId) {
         setError("No encontramos el ID de tu pedido en la URL.");
@@ -399,17 +405,21 @@ const PaymentCallback = () => {
         return;
       }
       try {
-        const data: PedidoData = await dashboardReadApiFetch(`/pedido/${externalId}`);
+        const data: PedidoData = await apiFetch(`/pedido/${externalId}`);
+        if (!active || currentExternalId.current !== externalId) return;
         setPedidoData(data);
         if (data.estado === "APROBADO") setStatus(PaymentStatus.SUCCESS);
         else if (data.estado === "RECHAZADO" || data.estado === "CANCELADO") setStatus(PaymentStatus.FAIL);
         else setStatus(PaymentStatus.LOADING);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Error desconocido");
-        setStatus(PaymentStatus.FAIL);
+        if (!active || currentExternalId.current !== externalId) return;
+        setError('No pudimos verificar el pedido en este navegador. No repitas el pago: consulta al comercio para verificarlo.');
+        setStatus(PaymentStatus.LOADING);
+        setSplashVisible(false);
       }
     };
     fetchPedido();
+    return () => { active = false; };
   }, [externalId]);
 
   useEffect(() => {
@@ -417,7 +427,8 @@ const PaymentCallback = () => {
     if (pedidoData?.estado === "PENDIENTE") {
       interval = setInterval(async () => {
         try {
-          const data: PedidoData = await dashboardReadApiFetch(`/pedido/${externalId}`);
+          const data: PedidoData = await apiFetch(`/pedido/${externalId}`);
+          if (currentExternalId.current !== externalId) return;
           setPedidoData(data);
           if (data.estado === "APROBADO") setStatus(PaymentStatus.SUCCESS);
           else if (data.estado === "RECHAZADO" || data.estado === "CANCELADO") setStatus(PaymentStatus.FAIL);
@@ -493,6 +504,9 @@ const PaymentCallback = () => {
 
   // ─── Main content ─────────────────────────────────────────────────────────
   const renderContent = () => {
+    if (error && !pedidoData) return (
+      <div className="error-card" role="status"><h1>No pudimos verificar tu pedido</h1><p>{error}</p><button className="btn btn-blue" onClick={refreshPedidoStatus} disabled={isRefreshing}>Revisar ahora</button></div>
+    );
     if (status === PaymentStatus.LOADING) {
       return (
         <>

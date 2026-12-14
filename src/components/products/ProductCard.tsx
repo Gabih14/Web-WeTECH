@@ -113,7 +113,7 @@ export function ProductCard({
   const stockStatus =
     availableStock === 0
       ? {
-          label: hasStockInOtherColor ? "Sin stock en este color" : "Sin stock",
+          label: product.wgCatalog ? "Producto en validacion" : hasStockInOtherColor ? "Sin stock en este color" : "Sin stock",
           color: "text-red-500",
         }
       : { label: "En stock", color: "text-emerald-600" };
@@ -129,6 +129,11 @@ export function ProductCard({
   }, []);
 
   useEffect(() => {
+    if (product.wgCatalog) {
+      setCurrentPrice(product.isWholesaleCatalog ? product.wholesalePriceFrom : product.price);
+      setCurrentPromotionalPrice(undefined);
+      return;
+    }
     if (isComplement({ id: product.id, grupo: product.category })) {
       setCurrentPrice(getVariantPrice(product, selectedColor, selectedWeight));
       const itemId = getVariantItemId(product, selectedColor, selectedWeight);
@@ -218,7 +223,7 @@ export function ProductCard({
   });
   const productPath = `/product/${encodeURIComponent(product.slug || product.id)}`;
   const canRequestStockNotice =
-    availableStock === 0 &&
+    product.wgCatalog === undefined && availableStock === 0 &&
     (!product.colors || !!selectedColor) &&
     (!product.weights || selectedWeight !== null);
 
@@ -488,7 +493,7 @@ export function ProductCard({
                 Agregar
               </>
             ) : (
-              hasStockInOtherColor ? "Sin stock en este color" : "Sin stock"
+              product.wgCatalog ? "Producto en validacion" : hasStockInOtherColor ? "Sin stock en este color" : "Sin stock"
             )}
           </button>
           )}

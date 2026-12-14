@@ -1,4 +1,5 @@
 export interface Product {
+  wgCatalog?: import('./utils/wgCatalog').WgProduct['lecturaWg'] & { variantes: import('./utils/wgCatalog').WgVariant[] };
   id: string;
   slug?: string;
   name: string;

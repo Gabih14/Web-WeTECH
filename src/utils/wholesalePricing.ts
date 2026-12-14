@@ -34,6 +34,12 @@ export function getWholesaleCartState(items: CartItem[]) {
 export function stripWholesaleProduct(product: Product): Product {
   return {
     ...product,
+    ...(product.wgCatalog ? { wgCatalog: { ...product.wgCatalog,
+      variantes: product.wgCatalog.variantes.map(({ wholesalePrice: _privatePrice, ...variant }) => ({
+        ...variant, comercialWg: { ...variant.comercialWg,
+          precios: Object.fromEntries(Object.entries(variant.comercialWg.precios).filter(([lista]) => lista !== 'MAYORISTA')) },
+      })),
+    } } : {}),
     price: product.retailPrice ?? product.price,
     isWholesaleCatalog: false,
     wholesalePriceFrom: undefined,

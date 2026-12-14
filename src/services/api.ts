@@ -1,6 +1,6 @@
+import { consumerFetch } from "../utils/consumerRequest";
 // src/services/api.ts
 import { Coupon } from "../types";
-import type { ShippingPin } from "../utils/shippingQuote";
 import {
   createClerkAuthorizationHeaders,
   type SessionTokenGetter,
@@ -10,8 +10,6 @@ export { MissingAuthenticationError } from "../utils/clerkRequest";
 export type { SessionTokenGetter } from "../utils/clerkRequest";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL;
-const BEARER_TOKEN = import.meta.env.VITE_API_BEARER_TOKEN; 
-const READ_API_TOKEN = import.meta.env.VITE_READ_API_TOKEN;
 
 export class ApiError extends Error {
   status: number;
@@ -72,43 +70,16 @@ function cleanAddressValue(value: unknown): string {
 }
 
 export async function apiFetch(endpoint: string, options: RequestInit = {}) {
-  const headers = {
-    ...options.headers,
-    "Authorization": `Bearer ${BEARER_TOKEN}`,
-    "Content-Type": "application/json",
-  };
-
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
-
+  const publicRead = (options.method ?? 'GET').toUpperCase() === 'GET' &&
+    /^(\/stk-item\/|\/colors(?:$|\?))/.test(endpoint);
+  if (publicRead) return publicApiFetch(endpoint, options);
+  const response = await consumerFetch(API_BASE_URL, endpoint, options);
   if (!response.ok) {
     const error = new ApiError(response.status, response.statusText);
     const body = await response.json().catch(() => null);
-    if (typeof body?.message === "string") error.responseMessage = body.message;
+    if (typeof body?.message === 'string') error.responseMessage = body.message;
     throw error;
   }
-
-  return response.json();
-}
-
-export async function dashboardReadApiFetch(endpoint: string, options: RequestInit = {}) {
-  const headers = {
-    ...options.headers,
-    "Authorization": `Bearer ${READ_API_TOKEN}`,
-    "Content-Type": "application/json",
-  };
-
-  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
-    ...options,
-    headers,
-  });
-
-  if (!response.ok) {
-    throw new ApiError(response.status, response.statusText);
-  }
-
   return response.json();
 }
 
@@ -190,30 +161,10 @@ export async function fetchSeoProductBySlug(
 }
 
 export type ClienteConsulta = {
-  nombre: string;
-  observaciones: string;
-  emailHint: string | null;
-  telefonoHint: string | null;
-  calle: string;
-  numero: string;
-  ciudad: string;
-  codigoPostal: string;
-  direccionLink: string | null;
-  pin?: ShippingPin;
+  nombre: string; emailHint: string | null; telefonoHint: string | null;
 };
-
 type ClienteConsultaApiResponse = {
-  razonSocial: string | null;
-  observaciones?: string | null;
-  email: string | null;
-  telefono: string | null;
-  direccionLink?: { link: string; pin?: ShippingPin } | null;
-  direccionSeparada: {
-    calle: string | null;
-    numero: string | null;
-    ciudad: string | null;
-    codigoPostal: string | null;
-  } | null;
+  razonSocial?: string | null; emailHint?: string | null; telefonoHint?: string | null;
 };
 
 export async function fetchClienteByCuit(cuit: string): Promise<ClienteConsulta> {
@@ -230,23 +181,10 @@ export async function fetchClienteByCuit(cuit: string): Promise<ClienteConsulta>
     );
   }
   const data = await response.json() as ClienteConsultaApiResponse;
-  if (import.meta.env.DEV) {
-    console.log("[checkout] Respuesta de consulta de cliente:", data);
-  }
-  const separatedStreet = cleanAddressValue(data.direccionSeparada?.calle);
-  const separatedNumber = cleanAddressValue(data.direccionSeparada?.numero);
-
   return {
     nombre: cleanAddressValue(data.razonSocial),
-    observaciones: typeof data.observaciones === "string" ? data.observaciones : "",
-    emailHint: typeof data.email === "string" ? data.email : null,
-    telefonoHint: typeof data.telefono === "string" ? data.telefono : null,
-    calle: separatedStreet,
-    numero: separatedNumber,
-    ciudad: cleanAddressValue(data.direccionSeparada?.ciudad),
-    codigoPostal: cleanAddressValue(data.direccionSeparada?.codigoPostal),
-    direccionLink: data.direccionLink?.link?.trim() || null,
-    pin: data.direccionLink?.pin,
+    emailHint: typeof data.emailHint === 'string' ? data.emailHint : null,
+    telefonoHint: typeof data.telefonoHint === 'string' ? data.telefonoHint : null,
   };
 }
 
@@ -351,10 +289,9 @@ export async function validateCoupon(
   cuit: string
 ): Promise<CouponValidationSuccess> {
   const normalizedCouponCode = couponCode.trim().toUpperCase();
-  const response = await fetch(`${API_BASE_URL}/cupones/validar`, {
+  const response = await consumerFetch(API_BASE_URL, "/cupones/validar", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${BEARER_TOKEN}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -372,22 +309,4 @@ export async function validateCoupon(
   }
 
   return result as CouponValidationSuccess;
-}
-
-export async function useCoupon(cuponCode: string, cuit: string, pedidoId: string) {
-  try {
-    const normalizedCouponCode = cuponCode.trim().toUpperCase();
-    const data = await apiFetch(`/cupones/usar`, {
-      method: "POST",
-      body: JSON.stringify({
-        cupon_id: normalizedCouponCode,
-        cuit,
-        pedido_id: pedidoId,
-      }),
-    });
-    return data;
-  } catch (error) {
-    console.error(`Error al usar el cupón:`, error);
-    return null;
-  }
 }

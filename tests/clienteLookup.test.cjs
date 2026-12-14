@@ -27,83 +27,23 @@ test("customer lookup uses the public POST endpoint without authorization", () =
   assert.doesNotMatch(apiSource, /\/vta-cliente\/\$\{cuit\}/);
 });
 
-test("customer lookup reads the saved Maps link and pin when present", async () => {
-  const lookupCode = apiSource.slice(
-    apiSource.indexOf("function cleanAddressValue"),
-    apiSource.indexOf("export async function apiFetch")
-  ) + apiSource.slice(
-    apiSource.indexOf("export async function fetchClienteByCuit"),
-    apiSource.indexOf("export async function verifyCoupon")
-  );
-  const link = "https://maps.app.goo.gl/ubicacion";
-  const pin = { latitud: -32.99, longitud: -68.79 };
-  for (const [response, expectedLink, expectedPin] of [
-    [{ direccionLink: { link, pin } }, link, pin],
-    [{ direccionLink: { link } }, link],
-    [{ direccionLink: null }, null],
-    [{}, null],
-  ]) {
-    const { code } = transform(lookupCode.replace("import.meta.env.DEV", "false"), {
-      transforms: ["typescript", "imports"],
-    });
-    const context = {
-      exports: {},
-      API_BASE_URL: "https://api.example",
-      fetch: async () => ({
-        ok: true,
-        json: async () => ({
-          ...response,
-          direccionSeparada: { calle: "Dorrego", numero: "229", ciudad: "Mendoza" },
-        }),
-      }),
-    };
-    vm.runInNewContext(code, context);
-    const customer = await context.exports.fetchClienteByCuit("20432802281");
-    assert.equal(customer.direccionLink, expectedLink);
-    assert.deepEqual(customer.pin, expectedPin);
-    assert.equal(customer.numero, "229");
-  }
+test("lookup ignores private fields even from an old server response", async () => {
+  const lookupCode = apiSource.slice(apiSource.indexOf('function cleanAddressValue'), apiSource.indexOf('export async function apiFetch')) +
+    apiSource.slice(apiSource.indexOf('export async function fetchClienteByCuit'), apiSource.indexOf('export async function verifyCoupon'));
+  const { code } = transform(lookupCode, { transforms: ['typescript', 'imports'] });
+  const ctx = { exports: {}, API_BASE_URL: 'https://api.example.invalid', fetch: async () => ({ ok: true,
+    json: async () => ({ razonSocial: 'Test', emailHint: 't***', telefonoHint: '****1234', observaciones: 'private',
+      direccionSeparada: { calle: 'private' }, direccionLink: { link: 'private', pin: { latitud: 1 } } }) }) };
+  vm.runInNewContext(code, ctx);
+  const customer = await ctx.exports.fetchClienteByCuit('20432802281');
+  assert.deepEqual(Object.keys(customer).sort(), ['emailHint','nombre','telefonoHint']);
+  assert.equal(customer.nombre, 'Test'); assert.equal(customer.emailHint, 't***');
 });
 
-test("a saved street without a number preselects Sin número and is ready to quote", async () => {
-  const start = checkoutSource.indexOf("const lookupClienteByCuit = useCallback(");
-  const end = checkoutSource.indexOf("\n  useEffect(", start);
-  const { code } = transform(checkoutSource.slice(start, end), { transforms: ["typescript"] });
-  const cuit = "20432802281";
-  const form = { cuit, street: "", number: "", city: "", postalCode: "", addressWithoutNumber: false };
-  const pin = { latitud: -32.99, longitud: -68.79 };
-  let updatedForm;
-  let shippingAddress;
-  const noop = () => {};
-  const lookup = vm.runInNewContext(`${code}\nlookupClienteByCuit`, {
-    useCallback: (fn) => fn,
-    clienteLookupInFlightRef: { current: null },
-    clienteLookupRequestRef: { current: 0 },
-    formDataRef: { current: form },
-    fetchClienteByCuit: async () => ({
-      calle: "Dorrego", numero: "", ciudad: "Mendoza", codigoPostal: "5500", nombre: "Cliente", pin,
-    }),
-    normalizeCuitCuil: (value) => value,
-    contactAfterLookup: noop,
-    getDocumentType: () => "cuit",
-    splitPersonalNameFromRazonSocial: () => ({}),
-    setIsClienteLookupLoading: noop,
-    setClienteLookupMessage: noop,
-    setClienteRetryAt: noop,
-    setClienteLookupCuit: noop,
-    setContacts: noop,
-    setIsPrefilledAddressLocked: noop,
-    setPrefilledClienteNotice: noop,
-    setFormData: (update) => { updatedForm = update(form); },
-    setPrefilledShippingAddress: (address) => { shippingAddress = address; },
-  });
-
-  await lookup(cuit);
-  assert.equal(updatedForm.addressWithoutNumber, true);
-  assert.equal(updatedForm.number, "");
-  assert.equal(shippingAddress.addressWithoutNumber, true);
-  assert.equal(shippingAddress.street, updatedForm.street);
-  assert.equal(shippingAddress.pin, pin);
+test("lookup cannot overwrite manually entered delivery or billing addresses", () => {
+  const lookup = checkoutSource.slice(checkoutSource.indexOf('const lookupClienteByCuit'), checkoutSource.indexOf('const lookupClienteByCuit') + 5500);
+  assert.doesNotMatch(lookup, /clienteData\.(calle|numero|ciudad|codigoPostal|direccionLink|pin|observaciones)/);
+  assert.match(lookup, /setPrefilledShippingAddress\(null\)/);
 });
 
 test("checkout keeps masked contact data as hints only", () => {
@@ -179,4 +119,28 @@ test("found customers advance once; incomplete, stale and editing forms stay ope
     { canEditSavedContacts: true }, { currentStep: 3 },
     { hasOutOfStockItems: true }, { items: [] },
   ]) assert.deepEqual(run(overrides).steps, []);
+});
+
+test('late lookup cannot change a new CUIT or overwrite manual edits', async () => {
+  const start=checkoutSource.indexOf('const lookupClienteByCuit = useCallback(');
+  const end=checkoutSource.indexOf('\n  useEffect(',start);
+  const {code}=transform(checkoutSource.slice(start,end),{transforms:['typescript']});
+  for(const changeCuit of [true,false]){
+    let release; const pending=new Promise(r=>release=r); let updates=0;
+    const initial={cuit:'20432802281',name:'',firstName:'',lastName:'',street:'manual street',billingStreet:'manual billing'};
+    let form=initial; const ref={current:form};const noop=()=>{};
+    const env={ useCallback:fn=>fn, clienteLookupInFlightRef:{current:null},clienteLookupRequestRef:{current:0},formDataRef:ref,
+      fetchClienteByCuit:()=>pending,normalizeCuitCuil:x=>x, contactAfterLookup:noop,
+      getDocumentType:()=> 'cuit', splitPersonalNameFromRazonSocial:()=>({}),
+      setIsClienteLookupLoading:noop,setClienteLookupMessage:noop,setClienteRetryAt:noop,setClienteLookupCuit:noop,
+      setContacts:noop,setIsPrefilledAddressLocked:noop,setPrefilledShippingAddress:noop,setPrefilledClienteNotice:noop,
+      setFormData:fn=>{updates++;form=fn(ref.current);},ApiError:class extends Error{} };
+    const lookup=vm.runInNewContext(code+'\nlookupClienteByCuit',env);
+    const work=lookup(initial.cuit);
+    ref.current={...initial,name:'edited',...(changeCuit?{cuit:'another'}:{})};
+    release({nombre:'Fetched',emailHint:null,telefonoHint:null,calle:'private',observaciones:'private'});
+    await work;
+    if(changeCuit)assert.equal(updates,0);
+    else {assert.equal(form.name,'edited');assert.equal(form.street,'manual street');assert.equal(form.billingStreet,'manual billing');}
+  }
 });

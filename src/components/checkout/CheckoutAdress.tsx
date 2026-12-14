@@ -1,3 +1,4 @@
+import { consumerFetch } from "../../utils/consumerRequest";
 import { MapPin, Store, Truck, AlertCircle, X, CheckCircle, Pencil } from "lucide-react"; //MapPin,
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ShippingInfoModal } from "./ShippingInfoModal";
@@ -373,7 +374,7 @@ const GoogleMapPicker = ({
             distanceKm,
           });
         } catch (error) {
-          console.error(error);
+          console.error("No se pudo procesar la ubicacion");
           if (isMounted) setLoadError("No se pudo recalcular la distancia desde el mapa.");
         }
       });
@@ -427,11 +428,7 @@ const GoogleMapPicker = ({
 
         geocoderRef.current.geocode({ address: initialAddress }, (results, status) => {
           if (!isMounted || status !== "OK" || !results?.[0]) {
-            console.error("GoogleMapPicker: no se pudo geocodificar la direccion.", {
-              address: initialAddress,
-              status,
-              results,
-            });
+            console.error("GoogleMapPicker: no se pudo geocodificar la direccion.");
             initializeMap(MANUAL_MAP_FALLBACK_POSITION);
             setLoadError("No se pudo ubicar esta direccion automaticamente. Arrastra el pin hasta tu domicilio.");
             return;
@@ -442,10 +439,7 @@ const GoogleMapPicker = ({
         });
       })
       .catch((error) => {
-        console.error("GoogleMapPicker: no se pudo cargar Google Maps.", {
-          address: initialAddress,
-          error,
-        });
+        console.error("GoogleMapPicker: no se pudo cargar Google Maps.");
         if (isMounted) setLoadError("No se pudo cargar el mapa interactivo.");
       });
 
@@ -488,7 +482,6 @@ export const CheckoutAdress = ({
   isPrefilledAddressLocked,
   onEditPrefilledAddress,
 }: Props) => {
-  // const GOOGLE_API_KEY = "AIzaSyCDesHGPMQEk72w8X9sFRu1O1rzno9UopQ";
 
   const [showShippingInfo, setShowShippingInfo] = useState(false);
   const [showShippingErrorModal, setShowShippingErrorModal] = useState(false);
@@ -527,7 +520,7 @@ export const CheckoutAdress = ({
       const response = await apiFetch(
         `/stk-item/costo/${roundedDistance}?${query.toString()}`
       );
-      console.log("Costo de envío recibido:", response);
+      console.log("Costo de envío recibido:");
       const itemId = typeof response?.itemId === "string"
         ? response.itemId.trim()
         : "";
@@ -548,7 +541,7 @@ export const CheckoutAdress = ({
         },
       };
     } catch (error) {
-      console.error("Error al obtener costo de envío:", error);
+      console.error("Error al obtener costo de envío:");
       if (
         error instanceof ApiError && error.status === 404 &&
         error.responseMessage === "No hay un delivery disponible para la distancia y ubicacion indicadas"
@@ -560,7 +553,6 @@ export const CheckoutAdress = ({
   };
   const [calculatingShipping, setCalculatingShipping] = useState(false);
   const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
-  const BEARER_TOKEN = import.meta.env.VITE_API_BEARER_TOKEN;
   const GOOGLE_MAPS_API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
   const GOOGLE_MAPS_MAP_ID =
     import.meta.env.VITE_GOOGLE_MAPS_MAP_ID || "DEMO_MAP_ID";
@@ -631,9 +623,7 @@ export const CheckoutAdress = ({
   ) => {
     if (!GOOGLE_MAPS_API_KEY) {
       if (!hasLoggedMissingGoogleMapsApiKeyRef.current) {
-        console.warn(
-          "CheckoutAdress: VITE_GOOGLE_MAPS_API_KEY no esta configurada. Se usa iframe de Google Maps sin selector interactivo."
-        );
+        console.warn("CheckoutAdress: VITE_GOOGLE_MAPS_API_KEY no esta configurada. Se usa iframe de Google Maps sin selector interactivo.");
         hasLoggedMissingGoogleMapsApiKeyRef.current = true;
       }
 
@@ -754,12 +744,12 @@ export const CheckoutAdress = ({
               status: "OK",
             },
           };
-          console.log("Respuesta simulada (desarrollo):", data);
+          console.log("Respuesta simulada (desarrollo):");
       } else {
         // Fetch real en producción
-        const response = await fetch(`${API_URL}/maps/distance`, {
+        const response = await consumerFetch(API_URL, "/maps/distance", {
           method: "POST",
-          headers: { "Authorization": `Bearer ${BEARER_TOKEN}`, "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             address: address.addressWithoutNumber
               ? address.street
@@ -773,7 +763,7 @@ export const CheckoutAdress = ({
         });
         data = await response.json();
         if (!isCurrentRequest()) return;
-        console.log("Respuesta del backend:", data);
+        console.log("Respuesta del backend:");
 
         if (
           data.needsMoreSpecificAddress || !response.ok || data.error || data.detail ||
@@ -846,7 +836,7 @@ export const CheckoutAdress = ({
       }
     } catch (error) {
       if (!isCurrentRequest()) return;
-      console.error("Error al obtener la distancia:", error);
+      console.error("Error al obtener la distancia:");
       setShippingError({ message: "Hubo un error al calcular la distancia. Inténtalo de nuevo.", retryable: true });
       setIsManualMapEnabled(false);
       setShowShippingErrorModal(true);

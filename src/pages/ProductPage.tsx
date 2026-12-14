@@ -271,6 +271,11 @@ export function ProductPage() {
       return;
     }
 
+    if (product.wgCatalog) {
+      setCurrentPrice(product.isWholesaleCatalog ? product.wholesalePriceFrom : product.price);
+      setCurrentPromotionalPrice(undefined);
+      return;
+    }
     if (isComplement({ id: product.id, grupo: product.category })) {
       setCurrentPrice(getVariantPrice(product, selectedColor, selectedWeight));
       const itemId = getVariantItemId(product, selectedColor, selectedWeight);
@@ -406,7 +411,7 @@ export function ProductPage() {
     grupo: product.category,
     idPadre: product.parentItemId,
   });
-  const canRequestStockNotice = availableStock === 0 && !variantSelectionIncomplete;
+  const canRequestStockNotice = product.wgCatalog === undefined && availableStock === 0 && !variantSelectionIncomplete;
 
   const sortedColors = product.colors
     ? [...product.colors].sort((a, b) => {
@@ -817,7 +822,7 @@ export function ProductPage() {
                   ) : (
                     <>
                       <ShoppingCart className="h-5 w-5" />
-                      {isAddDisabled
+                      {product.wgCatalog ? "Producto en validacion" : isAddDisabled
                         ? hasStockInOtherColor
                           ? "Sin stock en este color"
                           : "Sin stock"
