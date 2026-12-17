@@ -110,6 +110,13 @@ El descuento automático sólo se aplica en pagos por transferencia.
 - El producto de envío nunca participa del descuento ni de la cantidad
   acumulada.
 
+Los complementos cuyo SKU empieza con `HB-LAPIZ3D-` (cualquier color) reciben
+un descuento fijo del 6,38% por transferencia, desde una unidad y sin escala
+por cantidad. Se calcula desde el precio de lista incluso si `promotionalPrice`
+es nulo. En pago online no se aplica este descuento. Los cupones compiten con
+este porcentaje sin acumularse. Esta regla debe replicarse en la validación de
+precios del backend antes de publicar el cambio.
+
 ### Cupones
 
 El porcentaje depende del método de pago:

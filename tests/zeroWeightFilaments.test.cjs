@@ -28,12 +28,13 @@ async function loadProducts(catalog, details = {}, calls = []) {
   const localRequire = (name) => {
     if (name === "../services/api") return {
       apiFetch: async (endpoint) => {
-        calls.push(endpoint);
+        if (endpoint !== "/colors") calls.push(endpoint);
         if (endpoint === "/stk-item/catalogo") return catalog;
+        if (endpoint === "/colors") return [];
         if (Object.hasOwn(details, endpoint)) return details[endpoint];
         throw new Error(`Unexpected endpoint: ${endpoint}`);
       },
-      dashboardReadApiFetch: async () => [],
+
     };
     if (name.endsWith(".jpg")) return "fallback.jpg";
     return require(path.resolve(path.dirname(filename), name));

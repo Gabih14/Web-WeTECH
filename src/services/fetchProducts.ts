@@ -1,4 +1,5 @@
-import { ApiError, apiFetch, authenticatedApiFetch, dashboardReadApiFetch, type SessionTokenGetter } from "../services/api";
+import { mapWgProducts, type WgProduct } from '../utils/wgCatalog';
+import { ApiError, apiFetch, authenticatedApiFetch, type SessionTokenGetter } from "../services/api";
 import { Colors, Product } from "../types";
 import { shouldExcludeFamily } from "../data/excludedFamilies";
 import sparePartsFallbackImage from "../assets/pngtree-no-image-vector-illustration-isolated-png-image_1694547.jpg";
@@ -268,7 +269,7 @@ const foodSafeOf = (
 };
 
 const fetchColors = async (): Promise<Colors[]> => {
-  const colorData = await dashboardReadApiFetch("/colors");
+  const colorData = await apiFetch("/colors");
 
   return Array.isArray(colorData)
     ? colorData
@@ -318,7 +319,7 @@ export const fetchProducts = async ({
     // El backend ya arma los productos (agrupa variantes por atributos). Solo
     // aplicamos los filtros de publicación y mapeamos a la forma `Product`.
     let wholesaleCatalog = isWholesale && !!getToken;
-    const catalogRequest = wholesaleCatalog
+    const catalogRequest = wholesaleCatalog && getToken
       ? authenticatedApiFetch<{ minimumPurchaseKg: number; products: CatalogoProducto[] }>(
           "/stk-item/catalogo/mayorista",
           getToken,
@@ -338,10 +339,17 @@ export const fetchProducts = async ({
     const minimumPurchaseKg = wholesaleCatalog && !Array.isArray(catalogResponse)
       ? Number(catalogResponse.minimumPurchaseKg) || 0
       : 0;
-    const catalogo = wholesaleCatalog && !Array.isArray(catalogResponse)
+    const wgSource = catalogResponse?.fuente === 'WG';
+    const catalogo = wgSource && !wholesaleCatalog ? catalogResponse.productos : wholesaleCatalog && !Array.isArray(catalogResponse)
       ? catalogResponse.products
       : catalogResponse;
     const catalogProducts = Array.isArray(catalogo) ? catalogo as CatalogoProducto[] : [];
+
+    if (wgSource || catalogProducts.some(p => (p as unknown as WgProduct).fuente === 'WG')) {
+      if (!Array.isArray(catalogo)) throw new Error('Catalogo WG incompleto');
+      if (!catalogProducts.every(p => (p as unknown as WgProduct).fuente === 'WG')) throw new Error('Fuentes de catalogo mezcladas');
+      return mapWgProducts(catalogProducts as unknown as WgProduct[], sparePartsFallbackImage, wholesaleCatalog, minimumPurchaseKg);
+    }
 
     if (import.meta.env.DEV) {
       if (wholesaleCatalog) {

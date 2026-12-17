@@ -1,4 +1,5 @@
-﻿import React, { useCallback, useRef, useState, useEffect } from "react";
+import { consumerFetch } from "../../utils/consumerRequest";
+import React, { useCallback, useRef, useState, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Tag, AlertCircle, X, ChevronRight, ChevronLeft, Lock, CheckCircle } from "lucide-react";
 import { useCart } from "../../context/CartContext";
@@ -38,7 +39,6 @@ import {
   isCouponValidationFailure,
   validateCoupon,
   verifyCoupon,
-  useCoupon as markCouponUsed,
   type CouponValidationFailure,
   type CouponValidationSuccess,
 } from "../../services/api";
@@ -53,7 +53,7 @@ import {
   splitPersonalNameFromRazonSocial,
   stripArgentinaMobilePrefix,
 } from "../../utils/validation";
-import { buildOrderAddressPayload } from "../../utils/orderAddress";
+import { buildOrderAddressPayload, normalizeMapsUrl } from "../../utils/orderAddress";
 import {
   buildShippingOrderPayloadFields,
   isShippingQuoteCurrent,
@@ -185,7 +185,6 @@ export default function Checkout() {
     { number: 4, title: "Confirmación", description: "Última revisión" },
   ];
 
-  const BEARER_TOKEN = import.meta.env.VITE_API_BEARER_TOKEN; // Se usará cuando el pago esté activo
   const IS_CHECKOUT_PASSWORD_ENABLED =
     import.meta.env.VITE_CHECKOUT_PASSWORD_ENABLED !== "false";
   const CHECKOUT_ACCESS_PASSWORD =
@@ -621,10 +620,9 @@ export default function Checkout() {
     };
     const API_URL = import.meta.env.VITE_API_URL; // Se usará cuando el pago esté activo
     try {
-      const res = await fetch(`${API_URL}/pedido`, {
+      const res = await consumerFetch(API_URL, "/pedido", {
         method: "POST",
         headers: {
-          Authorization: `Bearer ${BEARER_TOKEN}`,
           "Content-Type": "application/json",
         },
         body: JSON.stringify(body),
@@ -673,17 +671,6 @@ export default function Checkout() {
             `deliveryEstimate:${data.id}`,
             submittedDeliveryEstimate.summary
           );
-        }
-        // Si el cupón fue el descuento ganador, usarlo después de crear la orden
-        if (shouldSendCouponInOrder && appliedCoupon && data?.id) {
-          const cuitForCouponUse = normalizeCuitCuil(formData.cuit);
-          try {
-            await markCouponUsed(appliedCoupon.code, cuitForCouponUse, data.id);
-            console.log("Cupón utilizado exitosamente");
-          } catch (error) {
-            console.error("Error al usar el cupón:", error);
-            // El cupón no se usó, pero continuamos con la orden
-          }
         }
         return data.naveUrl;
       } else if (data?.code && data?.message) {
@@ -885,22 +872,26 @@ export default function Checkout() {
         email: contactAfterLookup(clienteData.emailHint, formDataRef.current.email),
         telefono: contactAfterLookup(clienteData.telefonoHint, formDataRef.current.phone),
       });
-      const addressUnchanged = (["street", "number", "city", "postalCode", "addressWithoutNumber"] as const).every(
-        (field) => formDataRef.current[field] === formAtRequestStart[field]
+      setIsPrefilledAddressLocked(false);
+      const savedAddress = clienteData.direccionSeparada;
+      const addressFields = ["street", "number", "city", "postalCode", "addressWithoutNumber", "googleMapsUrl"] as const;
+      // Keep a manually entered address and its location together.
+      const canPrefillAddress = Boolean(savedAddress) && addressFields.every(
+        (field) => !formAtRequestStart[field] &&
+          formDataRef.current[field] === formAtRequestStart[field]
       );
-      const addressWithoutNumber = !clienteData.numero;
-      const canQuotePrefilledAddress = addressUnchanged && Boolean(
-        clienteData.calle && clienteData.ciudad
-      );
-      setIsPrefilledAddressLocked(canQuotePrefilledAddress && Boolean(clienteData.codigoPostal));
-      setPrefilledShippingAddress(canQuotePrefilledAddress ? {
-        street: clienteData.calle,
-        number: clienteData.numero,
-        city: clienteData.ciudad,
-        postalCode: clienteData.codigoPostal || formDataRef.current.postalCode,
+      const addressWithoutNumber = /^s\s*\/?\s*n\.?$|^sin n[uú]mero$/i.test(savedAddress?.numero ?? "");
+      const shippingAddress = savedAddress && canPrefillAddress ? {
+        street: savedAddress.calle,
+        number: addressWithoutNumber ? "" : savedAddress.numero,
+        city: savedAddress.ciudad,
+        postalCode: savedAddress.codigoPostal,
         addressWithoutNumber,
-        pin: clienteData.pin,
-      } : null);
+      } : null;
+      const googleMapsUrl = normalizeMapsUrl(clienteData.direccionLink?.link) ?? "";
+      setPrefilledShippingAddress(shippingAddress && shippingAddress.street &&
+        (shippingAddress.number || shippingAddress.addressWithoutNumber) && shippingAddress.city
+        ? { ...shippingAddress, pin: clienteData.direccionLink?.pin } : null);
       const fetchedDocumentType = getDocumentType(cuit);
       const fetchedPersonalName = splitPersonalNameFromRazonSocial(
         clienteData.nombre
@@ -916,33 +907,18 @@ export default function Checkout() {
         if (normalizeCuitCuil(prev.cuit) !== cuit) return prev;
         const unchanged = (field: keyof typeof formAtRequestStart) =>
           prev[field] === formAtRequestStart[field];
-        const prefillNumber = unchanged("street") && unchanged("number") &&
-          unchanged("addressWithoutNumber") && Boolean(clienteData.calle || clienteData.numero);
-
         return {
           ...prev,
-          observaciones: unchanged("observaciones") ? clienteData.observaciones : prev.observaciones,
-          googleMapsUrl: unchanged("googleMapsUrl") ? clienteData.direccionLink ?? "" : prev.googleMapsUrl,
+          ...(shippingAddress && addressFields.every(unchanged)
+            ? { ...shippingAddress, googleMapsUrl } : {}),
+          observaciones: unchanged("observaciones") && !prev.observaciones && clienteData.observaciones
+            ? clienteData.observaciones : prev.observaciones,
           name: unchanged("name") && fetchedDocumentType === "cuit" && clienteData.nombre
             ? clienteData.nombre : prev.name,
           firstName: unchanged("firstName") && fetchedDocumentType === "cuil" && fetchedPersonalName.firstName
             ? fetchedPersonalName.firstName : prev.firstName,
           lastName: unchanged("lastName") && fetchedDocumentType === "cuil" && fetchedPersonalName.lastName
             ? fetchedPersonalName.lastName : prev.lastName,
-          street: unchanged("street") && clienteData.calle ? clienteData.calle : prev.street,
-          number: prefillNumber ? clienteData.numero : prev.number,
-          addressWithoutNumber: prefillNumber ? addressWithoutNumber : prev.addressWithoutNumber,
-          city: unchanged("city") && clienteData.ciudad ? clienteData.ciudad : prev.city,
-          postalCode: unchanged("postalCode") && clienteData.codigoPostal
-            ? clienteData.codigoPostal : prev.postalCode,
-          billingStreet: unchanged("billingStreet") && clienteData.calle
-            ? clienteData.calle : prev.billingStreet,
-          billingNumber: unchanged("billingNumber") && (clienteData.calle || clienteData.numero)
-            ? clienteData.numero : prev.billingNumber,
-          billingCity: unchanged("billingCity") && clienteData.ciudad
-            ? clienteData.ciudad : prev.billingCity,
-          billingPostalCode: unchanged("billingPostalCode") && clienteData.codigoPostal
-            ? clienteData.codigoPostal : prev.billingPostalCode,
         };
       });
       setPrefilledClienteNotice(
@@ -2082,5 +2058,3 @@ export default function Checkout() {
     </div>
   );
 }
-
-

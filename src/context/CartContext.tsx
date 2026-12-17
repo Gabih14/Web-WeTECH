@@ -93,6 +93,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback(
     (product: Product, color: string, weight: number, quantity: number, ignoreStock = false) => {
+      if (product.wgCatalog !== undefined) return;
       setItems((currentItems) => {
         const existingItem = currentItems.find(
           (item) =>

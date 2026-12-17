@@ -118,7 +118,7 @@ export function getPurchaseState(params: {
     selectedColor,
     selectedWeight
   );
-  const canAddToCart = availableStock > 0;
+  const canAddToCart = product.wgCatalog === undefined && availableStock > 0;
   const isOverStock = quantity + cartQuantity > availableStock;
 
   return {

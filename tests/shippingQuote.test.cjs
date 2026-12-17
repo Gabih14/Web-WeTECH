@@ -71,7 +71,8 @@ test("la cotización con pin conserva la localidad en Maps y facturación y usa 
     setConfirmedAddress: noop,
     setShippingData: (value) => { shippingQuote = value; },
     setShippingError: (error) => assert.fail(error.message),
-    fetch: async (url, { body }) => {
+    consumerFetch: async (base, endpoint, { body }) => {
+      const url = base + endpoint;
       mapsRequest = { url, body: JSON.parse(body) };
       return { ok: true, json: async () => ({ distance: "110 km", destinationResolved: "Sarmiento 123" }) };
     },

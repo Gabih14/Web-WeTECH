@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { HomePage } from "./pages/HomePage";
 import { ProductsPage } from "./pages/ProductsPage";
@@ -16,6 +16,11 @@ import { UnderDevelopment } from "./pages/UnderDevelopment";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { useMetaPixel } from "./hooks/useMetaPixel";
 import { captureCouponFromSearch } from "./utils/couponPrefill";
+
+// Recorrido de validacion interno: en produccion no existe ni la ruta ni el codigo.
+const WgQuotePreview = import.meta.env.DEV
+  ? lazy(() => import("./pages/WgQuotePreview"))
+  : null;
 
 function CouponUrlCapture() {
   const location = useLocation();
@@ -54,6 +59,12 @@ function App() {
                 {/* http://localhost:5173/checkout/callback?payment_id=12345 */}
                 <Route path="/franquicias/:provincia" element={<Franquicias />} />
                 <Route path="/under-development" element={<UnderDevelopment />} />
+                {WgQuotePreview && (
+                  <Route
+                    path="/validacion-wg/presupuesto"
+                    element={<Suspense fallback={null}><WgQuotePreview /></Suspense>}
+                  />
+                )}
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </main>
