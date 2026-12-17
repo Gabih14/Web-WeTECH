@@ -1,4 +1,4 @@
-import { getComplementQuantityTier, getMateComboComponent, isComplement } from "../utils/complementDiscounts";
+import { getComplementFixedDiscountPercentage, getComplementQuantityTier, getMateComboComponent, isComplement } from "../utils/complementDiscounts";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Bell, Check, ChevronDown, ShoppingCart, Sparkles } from "lucide-react";
@@ -279,12 +279,15 @@ export function ProductPage() {
     if (isComplement({ id: product.id, grupo: product.category })) {
       setCurrentPrice(getVariantPrice(product, selectedColor, selectedWeight));
       const itemId = getVariantItemId(product, selectedColor, selectedWeight);
+      const fixedPercentage = getComplementFixedDiscountPercentage({ id: itemId, grupo: product.category });
       const hasDifferentialDiscount = getComplementQuantityTier({
         id: itemId,
         grupo: product.category,
         idPadre: product.parentItemId,
       }) !== null;
-      setCurrentPromotionalPrice(hasDifferentialDiscount
+      setCurrentPromotionalPrice(fixedPercentage
+        ? calculateCheckoutLinePricing(getVariantPrice(product, selectedColor, selectedWeight) ?? 0, quantity, fixedPercentage).precioUnitarioNeto
+        : hasDifferentialDiscount
         ? getVariantPromotionalPrice(product, selectedColor, selectedWeight)
         : undefined);
       return;
@@ -394,6 +397,7 @@ export function ProductPage() {
     selectedWeight
   );
   const selectedItemId = getVariantItemId(product, selectedColor, selectedWeight);
+  const fixedComplementPercentage = getComplementFixedDiscountPercentage({ id: selectedItemId, grupo: product.category });
   const complementQuantityTier = getComplementQuantityTier({
     id: selectedItemId,
     grupo: product.category,
@@ -553,7 +557,7 @@ export function ProductPage() {
                       </span>
                       <span className="rounded-full bg-black px-2.5 py-1 text-xs font-semibold text-white">
                         -
-                        {isComplement({ id: product.id, grupo: product.category }) ? "15%" : getDiscountPercentageForProduct(
+                        {isComplement({ id: product.id, grupo: product.category }) ? `${(fixedComplementPercentage || 15).toLocaleString("es-AR")}%` : getDiscountPercentageForProduct(
                           product,
                           quantity,
                           selectedWeight ?? undefined,

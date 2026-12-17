@@ -9,6 +9,11 @@ type ComplementInput = {
 export const isComplement = (item: ComplementInput): boolean =>
   item.grupo?.trim().toUpperCase() === COMPLEMENT_CATEGORY;
 
+export const getComplementFixedDiscountPercentage = (item: ComplementInput): number =>
+  isComplement(item) && item.id.trim().toUpperCase().startsWith('HB-LAPIZ3D-')
+    ? 6.38
+    : 0;
+
 // El padre de los vasos agrupa capacidades diferentes; cada SKU cuenta por separado.
 const COMPLEMENT_TIERS: Record<string, number> = {
   'VASO ALUM 500ML': 21.29,
@@ -43,6 +48,8 @@ export const getComplementDiscountPercentage = (
   item: ComplementInput,
   quantity: number,
 ): number => {
+  const fixedPercentage = getComplementFixedDiscountPercentage(item);
+  if (fixedPercentage) return fixedPercentage;
   const presentation = getComplementPresentation(item);
   return presentation
     ? quantity >= 10

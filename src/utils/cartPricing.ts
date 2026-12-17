@@ -1,5 +1,5 @@
 import type { CartItem, Coupon } from "../types";
-import { getComplementPresentation, getComplementDiscountPercentage, getMateComboComponent } from "./complementDiscounts";
+import { getComplementPresentation, getComplementDiscountPercentage, getMateComboComponent, isComplement } from "./complementDiscounts";
 import { getDiscountRateForProduct, getEffectiveQuantityForProductDiscount, getEligibleQuantityDiscountCartQuantity } from "./discounts";
 import { getVariantItemId, getVariantPrice, getVariantInvoicePrice } from "./pricing";
 import { getWholesaleCartState } from "./wholesalePricing";
@@ -66,8 +66,8 @@ export const calculateCartPricing = (
   const groups = entries.map((item) => {
     const presentation = getComplementPresentation(identity(item));
     const automaticPercentage = paymentMethod === "transfer"
-      ? presentation
-        ? getComplementDiscountPercentage(identity(item), quantities.get(presentation) ?? item.quantity)
+      ? isComplement(identity(item))
+        ? getComplementDiscountPercentage(identity(item), (presentation ? quantities.get(presentation) : undefined) ?? item.quantity)
         : getDiscountRateForProduct(item.product, getEffectiveQuantityForProductDiscount(item.product, item.quantity, item.weight, eligibleQuantity), item.weight) * 100
       : 0;
     const decision = selectCheckoutDiscount({

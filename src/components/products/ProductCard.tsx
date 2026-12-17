@@ -1,4 +1,4 @@
-import { getComplementQuantityTier, getMateComboComponent, isComplement } from "../../utils/complementDiscounts";
+import { getComplementFixedDiscountPercentage, getComplementQuantityTier, getMateComboComponent, isComplement } from "../../utils/complementDiscounts";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Product } from "../../types";
 import { Bell, ChevronDown, ShoppingCart, Check, Zap } from "lucide-react";
@@ -136,12 +136,15 @@ export function ProductCard({
     if (isComplement({ id: product.id, grupo: product.category })) {
       setCurrentPrice(getVariantPrice(product, selectedColor, selectedWeight));
       const itemId = getVariantItemId(product, selectedColor, selectedWeight);
+      const fixedPercentage = getComplementFixedDiscountPercentage({ id: itemId, grupo: product.category });
       const hasDifferentialDiscount = getComplementQuantityTier({
         id: itemId,
         grupo: product.category,
         idPadre: product.parentItemId,
       }) !== null;
-      setCurrentPromotionalPrice(hasDifferentialDiscount
+      setCurrentPromotionalPrice(fixedPercentage
+        ? calculateCheckoutLinePricing(getVariantPrice(product, selectedColor, selectedWeight) ?? 0, quantity, fixedPercentage).precioUnitarioNeto
+        : hasDifferentialDiscount
         ? getVariantPromotionalPrice(product, selectedColor, selectedWeight)
         : undefined);
     } else if (shouldApplyDiscount(product)) {
@@ -203,6 +206,7 @@ export function ProductCard({
     : undefined;
   const displayImage = getVariantImage(product, selectedColor, selectedWeight);
   const selectedItemId = getVariantItemId(product, selectedColor, selectedWeight);
+  const fixedComplementPercentage = getComplementFixedDiscountPercentage({ id: selectedItemId, grupo: product.category });
   const complementQuantityTier = getComplementQuantityTier({
     id: selectedItemId,
     grupo: product.category,
@@ -234,7 +238,7 @@ export function ProductCard({
         <div className="absolute top-3 left-3 z-10 flex items-center gap-1 bg-black text-white text-[10px] font-semibold px-2 py-1 rounded-full tracking-wide">
           <Zap className="w-2.5 h-2.5 fill-yellow-400 text-yellow-400" />
           -{isComplement({ id: product.id, grupo: product.category })
-            ? "15%"
+            ? `${(fixedComplementPercentage || 15).toLocaleString("es-AR")}%`
             : getDiscountPercentageForProduct(
                 product,
                 quantity,
