@@ -53,7 +53,7 @@ import {
   splitPersonalNameFromRazonSocial,
   stripArgentinaMobilePrefix,
 } from "../../utils/validation";
-import { buildOrderAddressPayload } from "../../utils/orderAddress";
+import { buildOrderAddressPayload, normalizeMapsUrl } from "../../utils/orderAddress";
 import {
   buildShippingOrderPayloadFields,
   isShippingQuoteCurrent,
@@ -873,7 +873,25 @@ export default function Checkout() {
         telefono: contactAfterLookup(clienteData.telefonoHint, formDataRef.current.phone),
       });
       setIsPrefilledAddressLocked(false);
-      setPrefilledShippingAddress(null);
+      const savedAddress = clienteData.direccionSeparada;
+      const addressFields = ["street", "number", "city", "postalCode", "addressWithoutNumber", "googleMapsUrl"] as const;
+      // Keep a manually entered address and its location together.
+      const canPrefillAddress = Boolean(savedAddress) && addressFields.every(
+        (field) => !formAtRequestStart[field] &&
+          formDataRef.current[field] === formAtRequestStart[field]
+      );
+      const addressWithoutNumber = /^s\s*\/?\s*n\.?$|^sin n[uú]mero$/i.test(savedAddress?.numero ?? "");
+      const shippingAddress = savedAddress && canPrefillAddress ? {
+        street: savedAddress.calle,
+        number: addressWithoutNumber ? "" : savedAddress.numero,
+        city: savedAddress.ciudad,
+        postalCode: savedAddress.codigoPostal,
+        addressWithoutNumber,
+      } : null;
+      const googleMapsUrl = normalizeMapsUrl(clienteData.direccionLink?.link) ?? "";
+      setPrefilledShippingAddress(shippingAddress && shippingAddress.street &&
+        (shippingAddress.number || shippingAddress.addressWithoutNumber) && shippingAddress.city
+        ? { ...shippingAddress, pin: clienteData.direccionLink?.pin } : null);
       const fetchedDocumentType = getDocumentType(cuit);
       const fetchedPersonalName = splitPersonalNameFromRazonSocial(
         clienteData.nombre
@@ -891,6 +909,10 @@ export default function Checkout() {
           prev[field] === formAtRequestStart[field];
         return {
           ...prev,
+          ...(shippingAddress && addressFields.every(unchanged)
+            ? { ...shippingAddress, googleMapsUrl } : {}),
+          observaciones: unchanged("observaciones") && !prev.observaciones && clienteData.observaciones
+            ? clienteData.observaciones : prev.observaciones,
           name: unchanged("name") && fetchedDocumentType === "cuit" && clienteData.nombre
             ? clienteData.nombre : prev.name,
           firstName: unchanged("firstName") && fetchedDocumentType === "cuil" && fetchedPersonalName.firstName

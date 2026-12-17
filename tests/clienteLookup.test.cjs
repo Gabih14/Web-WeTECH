@@ -27,23 +27,46 @@ test("customer lookup uses the public POST endpoint without authorization", () =
   assert.doesNotMatch(apiSource, /\/vta-cliente\/\$\{cuit\}/);
 });
 
-test("lookup ignores private fields even from an old server response", async () => {
+async function lookupCustomer(payload) {
   const lookupCode = apiSource.slice(apiSource.indexOf('function cleanAddressValue'), apiSource.indexOf('export async function apiFetch')) +
     apiSource.slice(apiSource.indexOf('export async function fetchClienteByCuit'), apiSource.indexOf('export async function verifyCoupon'));
   const { code } = transform(lookupCode, { transforms: ['typescript', 'imports'] });
   const ctx = { exports: {}, API_BASE_URL: 'https://api.example.invalid', fetch: async () => ({ ok: true,
-    json: async () => ({ razonSocial: 'Test', emailHint: 't***', telefonoHint: '****1234', observaciones: 'private',
-      direccionSeparada: { calle: 'private' }, direccionLink: { link: 'private', pin: { latitud: 1 } } }) }) };
+    json: async () => payload }) };
   vm.runInNewContext(code, ctx);
-  const customer = await ctx.exports.fetchClienteByCuit('20432802281');
-  assert.deepEqual(Object.keys(customer).sort(), ['emailHint','nombre','telefonoHint']);
-  assert.equal(customer.nombre, 'Test'); assert.equal(customer.emailHint, 't***');
+  return JSON.parse(JSON.stringify(await ctx.exports.fetchClienteByCuit('20432802281')));
+}
+
+const savedCustomer = {
+  razonSocial: 'Comercio Ejemplo', emailHint: 'm***@g***.***', telefonoHint: '****1234',
+  observaciones: 'Entregar por la entrada lateral.',
+  direccionSeparada: { calle: 'Av. Independencia', numero: '123', ciudad: 'Buenos Aires', codigoPostal: '1099' },
+  direccionLink: { link: 'https://maps.google.com/?q=Av+Independencia+123', pin: { latitud: -32.99, longitud: -68.79 } },
+};
+
+test("lookup reads the nested address and location, excluding unrelated fields", async () => {
+  const customer = await lookupCustomer({ ...savedCustomer, otroCampo: 'private' });
+  assert.deepEqual(customer, {
+    nombre: savedCustomer.razonSocial, emailHint: savedCustomer.emailHint, telefonoHint: savedCustomer.telefonoHint,
+    observaciones: savedCustomer.observaciones,
+    direccionSeparada: savedCustomer.direccionSeparada, direccionLink: savedCustomer.direccionLink,
+  });
 });
 
-test("lookup cannot overwrite manually entered delivery or billing addresses", () => {
-  const lookup = checkoutSource.slice(checkoutSource.indexOf('const lookupClienteByCuit'), checkoutSource.indexOf('const lookupClienteByCuit') + 5500);
-  assert.doesNotMatch(lookup, /clienteData\.(calle|numero|ciudad|codigoPostal|direccionLink|pin|observaciones)/);
-  assert.match(lookup, /setPrefilledShippingAddress\(null\)/);
+test("lookup tolerates missing addresses, cleans text and rejects invalid coordinates", async () => {
+  const missing = await lookupCustomer({ razonSocial: 'Test' });
+  assert.equal(missing.direccionSeparada, null);
+  assert.equal(missing.direccionLink, null);
+  assert.equal(missing.observaciones, '');
+  assert.equal((await lookupCustomer({ observaciones: null })).observaciones, '');
+  assert.equal((await lookupCustomer({ observaciones: '  Entrada lateral.\nTocar timbre.  ' })).observaciones, 'Entrada lateral.\nTocar timbre.');
+  for (const pin of [null, { latitud: 1 }, { latitud: 91, longitud: 1 }, { latitud: 1, longitud: Infinity }, { latitud: '1', longitud: 2 }]) {
+    const customer = await lookupCustomer({ direccionSeparada: { calle: '  Av.\n Independencia  ' }, direccionLink: { pin } });
+    assert.deepEqual(customer.direccionSeparada, { calle: 'Av. Independencia', numero: '', ciudad: '', codigoPostal: '' });
+    assert.equal(customer.direccionLink.pin, undefined);
+  }
+  const zero = await lookupCustomer({ direccionLink: { pin: { latitud: 0, longitud: 0 } } });
+  assert.deepEqual(zero.direccionLink.pin, { latitud: 0, longitud: 0 });
 });
 
 test("checkout keeps masked contact data as hints only", () => {
@@ -121,26 +144,62 @@ test("found customers advance once; incomplete, stale and editing forms stay ope
   ]) assert.deepEqual(run(overrides).steps, []);
 });
 
-test('late lookup cannot change a new CUIT or overwrite manual edits', async () => {
-  const start=checkoutSource.indexOf('const lookupClienteByCuit = useCallback(');
-  const end=checkoutSource.indexOf('\n  useEffect(',start);
-  const {code}=transform(checkoutSource.slice(start,end),{transforms:['typescript']});
-  for(const changeCuit of [true,false]){
-    let release; const pending=new Promise(r=>release=r); let updates=0;
-    const initial={cuit:'20432802281',name:'',firstName:'',lastName:'',street:'manual street',billingStreet:'manual billing'};
-    let form=initial; const ref={current:form};const noop=()=>{};
-    const env={ useCallback:fn=>fn, clienteLookupInFlightRef:{current:null},clienteLookupRequestRef:{current:0},formDataRef:ref,
-      fetchClienteByCuit:()=>pending,normalizeCuitCuil:x=>x, contactAfterLookup:noop,
-      getDocumentType:()=> 'cuit', splitPersonalNameFromRazonSocial:()=>({}),
-      setIsClienteLookupLoading:noop,setClienteLookupMessage:noop,setClienteRetryAt:noop,setClienteLookupCuit:noop,
-      setContacts:noop,setIsPrefilledAddressLocked:noop,setPrefilledShippingAddress:noop,setPrefilledClienteNotice:noop,
-      setFormData:fn=>{updates++;form=fn(ref.current);},ApiError:class extends Error{} };
-    const lookup=vm.runInNewContext(code+'\nlookupClienteByCuit',env);
-    const work=lookup(initial.cuit);
-    ref.current={...initial,name:'edited',...(changeCuit?{cuit:'another'}:{})};
-    release({nombre:'Fetched',emailHint:null,telefonoHint:null,calle:'private',observaciones:'private'});
+test('lookup fills saved addresses and preserves manual edits and newer CUITs', async () => {
+  const start = checkoutSource.indexOf('const lookupClienteByCuit = useCallback(');
+  const end = checkoutSource.indexOf('\n  useEffect(', start);
+  const { code } = transform(checkoutSource.slice(start, end), { transforms: ['typescript'] });
+  const customer = await lookupCustomer(savedCustomer);
+  for (const scenario of ['saved', 'manual', 'edited', 'new-cuit', 'missing', 'partial', 'no-number', 'invalid-link']) {
+    let release;
+    const pending = new Promise(resolve => { release = resolve; });
+    let updates = 0;
+    let prefilled;
+    const initial = { cuit: '20432802281', name: '', firstName: '', lastName: '',
+      observaciones: scenario === 'manual' ? 'Nota manual' : '',
+      street: '', number: '', city: '', postalCode: '', addressWithoutNumber: false, googleMapsUrl: '',
+      billingStreet: 'manual billing' };
+    if (scenario === 'manual') initial.street = 'manual street';
+    let form = initial;
+    const ref = { current: form };
+    const noop = () => {};
+    const env = {
+      useCallback: fn => fn, clienteLookupInFlightRef: { current: null }, clienteLookupRequestRef: { current: 0 }, formDataRef: ref,
+      fetchClienteByCuit: () => pending, normalizeCuitCuil: x => x, contactAfterLookup: noop,
+      normalizeMapsUrl: value => { try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : null; } catch { return null; } },
+      getDocumentType: () => 'cuit', splitPersonalNameFromRazonSocial: () => ({}),
+      setIsClienteLookupLoading: noop, setClienteLookupMessage: noop, setClienteRetryAt: noop, setClienteLookupCuit: noop,
+      setContacts: noop, setIsPrefilledAddressLocked: noop, setPrefilledShippingAddress: value => { prefilled = value; }, setPrefilledClienteNotice: noop,
+      setFormData: fn => { updates++; form = fn(ref.current); }, ApiError: class extends Error {},
+    };
+    const lookup = vm.runInNewContext(code + '\nlookupClienteByCuit', env);
+    const work = lookup(initial.cuit);
+    ref.current = { ...initial, name: 'edited',
+      ...(scenario === 'edited' ? { street: 'edited street', observaciones: 'Nota editada' } : {}),
+      ...(scenario === 'new-cuit' ? { cuit: 'another' } : {}) };
+    const response = structuredClone(customer);
+    if (scenario === 'missing') response.direccionSeparada = null;
+    if (scenario === 'partial') response.direccionSeparada = { calle: 'Only street', numero: '', ciudad: '', codigoPostal: '' };
+    if (scenario === 'no-number') response.direccionSeparada.numero = 'S/N';
+    if (scenario === 'invalid-link') response.direccionLink.link = 'javascript:alert(1)';
+    release(response);
     await work;
-    if(changeCuit)assert.equal(updates,0);
-    else {assert.equal(form.name,'edited');assert.equal(form.street,'manual street');assert.equal(form.billingStreet,'manual billing');}
+    if (scenario === 'new-cuit') { assert.equal(updates, 0); continue; }
+    assert.equal(form.name, 'edited');
+    assert.equal(form.billingStreet, 'manual billing');
+    assert.equal(form.observaciones, scenario === 'manual' ? 'Nota manual' : scenario === 'edited' ? 'Nota editada' : savedCustomer.observaciones);
+    if (['saved', 'no-number', 'invalid-link'].includes(scenario)) {
+      assert.equal(form.street, 'Av. Independencia');
+      assert.equal(form.number, scenario === 'no-number' ? '' : '123');
+      assert.equal(form.addressWithoutNumber, scenario === 'no-number');
+      assert.equal(form.city, 'Buenos Aires');
+      assert.equal(form.postalCode, '1099');
+      assert.equal(form.googleMapsUrl, scenario === 'invalid-link' ? '' : savedCustomer.direccionLink.link);
+      assert.equal(prefilled.pin.latitud, -32.99);
+      assert.equal(prefilled.pin.longitud, -68.79);
+    } else {
+      assert.equal(form.street, scenario === 'partial' ? 'Only street' : ref.current.street);
+      assert.equal(form.googleMapsUrl, scenario === 'partial' ? savedCustomer.direccionLink.link : '');
+      assert.equal(prefilled, null);
+    }
   }
 });

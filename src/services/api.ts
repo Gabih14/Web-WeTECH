@@ -162,9 +162,26 @@ export async function fetchSeoProductBySlug(
 
 export type ClienteConsulta = {
   nombre: string; emailHint: string | null; telefonoHint: string | null;
+  observaciones: string;
+  direccionSeparada: {
+    calle: string; numero: string; ciudad: string; codigoPostal: string;
+  } | null;
+  direccionLink: {
+    link: string;
+    pin?: { latitud: number; longitud: number };
+  } | null;
 };
 type ClienteConsultaApiResponse = {
   razonSocial?: string | null; emailHint?: string | null; telefonoHint?: string | null;
+  observaciones?: string | null;
+  direccionSeparada?: {
+    calle?: string | null; numero?: string | null;
+    ciudad?: string | null; codigoPostal?: string | null;
+  } | null;
+  direccionLink?: {
+    link?: string | null;
+    pin?: { latitud?: number | null; longitud?: number | null } | null;
+  } | null;
 };
 
 export async function fetchClienteByCuit(cuit: string): Promise<ClienteConsulta> {
@@ -181,10 +198,26 @@ export async function fetchClienteByCuit(cuit: string): Promise<ClienteConsulta>
     );
   }
   const data = await response.json() as ClienteConsultaApiResponse;
+  const pin = data.direccionLink?.pin;
+  const validPin = pin &&
+    typeof pin.latitud === 'number' && Number.isFinite(pin.latitud) && Math.abs(pin.latitud) <= 90 &&
+    typeof pin.longitud === 'number' && Number.isFinite(pin.longitud) && Math.abs(pin.longitud) <= 180
+    ? { latitud: pin.latitud, longitud: pin.longitud } : undefined;
   return {
     nombre: cleanAddressValue(data.razonSocial),
+    observaciones: typeof data.observaciones === 'string' ? data.observaciones.trim() : '',
     emailHint: typeof data.emailHint === 'string' ? data.emailHint : null,
     telefonoHint: typeof data.telefonoHint === 'string' ? data.telefonoHint : null,
+    direccionSeparada: data.direccionSeparada ? {
+      calle: cleanAddressValue(data.direccionSeparada.calle),
+      numero: cleanAddressValue(data.direccionSeparada.numero),
+      ciudad: cleanAddressValue(data.direccionSeparada.ciudad),
+      codigoPostal: cleanAddressValue(data.direccionSeparada.codigoPostal),
+    } : null,
+    direccionLink: data.direccionLink ? {
+      link: cleanAddressValue(data.direccionLink.link),
+      ...(validPin ? { pin: validPin } : {}),
+    } : null,
   };
 }
 
