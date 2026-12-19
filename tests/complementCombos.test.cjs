@@ -52,7 +52,7 @@ test("resuelve SKU, color, peso e imagen de cada variante sin agregar el product
   assert.deepEqual(combos[0].product.colors.map((color) => color.name), ["Blanco"]);
 });
 
-for (const [quantity, percentage] of [[1, 25], [10, 35]]) {
+for (const [quantity, percentage] of [[1, 11.7], [9, 11.7], [10, 23.5]]) {
   test(`${quantity} combos mantienen SKU originales y descuentos del carrito`, () => {
     const [combo] = buildComplementCombos([white, straw]);
     const items = combo.components.map((item) => ({ ...item, quantity }));

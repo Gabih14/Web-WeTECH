@@ -45,15 +45,15 @@ test("lapices Hellbot: usa el SKU seleccionado y compara el cupon sin acumular",
 test("solo informa un tramo por cantidad para complementos con descuento diferencial", () => {
   assert.deepEqual(
     getComplementQuantityTier({ id: "VASO-ALUM-1L", grupo: CATEGORY }),
-    { quantity: 10, percentage: 19.6 },
+    { quantity: 10, percentage: 5.4 },
   );
   assert.deepEqual(
     getComplementQuantityTier({ id: "INS-MATE-BLAN", grupo: CATEGORY }),
-    { quantity: 10, percentage: 27.2 },
+    { quantity: 10, percentage: 14.3 },
   );
   assert.deepEqual(
     getComplementQuantityTier({ id: "TAZA-ROJA", idPadre: "INS-TAZA-GENE", grupo: CATEGORY }),
-    { quantity: 10, percentage: 25.64 },
+    { quantity: 10, percentage: 12.5 },
   );
   assert.equal(
     getComplementQuantityTier({ id: "OTRO-COMPLEMENTO", grupo: CATEGORY }),
@@ -71,22 +71,22 @@ test("resume las cantidades disponibles para el combo de mate y bombilla", () =>
 });
 
 for (const [sku, parentItemId, tier] of [
-  ["VASO-ALUM-500ML", null, 21.29],
-  ["VASO-ALUM-600ML", null, 22.72],
-  ["VASO-ALUM-1L", null, 19.6],
-  ["MATE-ALUM-140", null, 22.72],
-  ["INS-MATE-BLAN", null, 27.2],
-  ["INS-MATE-NEGR", null, 27.2],
-  ["INS-TAZA-NEGR", null, 25.64],
-  ["TAZA-OTRO-COLOR", "INS-TAZA-GENE", 25.64],
-  ["INS-VASO-MILK", null, 32.01],
-  ["MILK-OTRO-COLOR", "INS-VASO-MILK-GENE", 32.01],
+  ["VASO-ALUM-500ML", null, 7.4],
+  ["VASO-ALUM-600ML", null, 9.1],
+  ["VASO-ALUM-1L", null, 5.4],
+  ["MATE-ALUM-140", null, 9.1],
+  ["INS-MATE-BLAN", null, 14.3],
+  ["INS-MATE-NEGR", null, 14.3],
+  ["INS-TAZA-NEGR", null, 12.5],
+  ["TAZA-OTRO-COLOR", "INS-TAZA-GENE", 12.5],
+  ["INS-VASO-MILK", null, 20],
+  ["MILK-OTRO-COLOR", "INS-VASO-MILK-GENE", 20],
   ["OTRO-COMPLEMENTO", null, 0],
 ]) {
-  for (const quantity of [9, 10, 11]) {
+  for (const quantity of [1, 9, 10, 11]) {
     test(`${sku}: ${quantity} unidades, sin acumular el precio promocional`, () => {
       const result = price([item(sku, quantity, 12347.8, { parentItemId })]);
-      const percentage = tier === 0 ? 0 : quantity < 10 ? 15 : tier;
+      const percentage = tier === 0 ? 0 : quantity < 10 ? 0 : tier;
       assert.equal(result.products[0].ajustePorcentaje, percentage);
       assert.equal(result.total, Math.round(12348 * quantity * (1 - percentage / 100)));
     });
@@ -100,7 +100,7 @@ test("suma colores y SKU repetidos; separa capacidades y verifica el grupo", () 
     item("INS-TAZA-NEGR", 9), item("TAZA-ROJA", 1, 20000, { parentItemId: "INS-TAZA-GENE" }),
     item("INS-MATE-BLAN", 99, 10000, { category: "REPUESTOS & ACCESORIOS" }),
   ]);
-  assert.deepEqual(result.products.map((line) => line.ajustePorcentaje), [27.2, 27.2, 15, 15, 25.64, 25.64, 0]);
+  assert.deepEqual(result.products.map((line) => line.ajustePorcentaje), [14.3, 14.3, 0, 0, 12.5, 12.5, 0]);
   assert.deepEqual(result.products.slice(0, 2).map((line) => line.cantidad), [6, 4]);
 });
 
@@ -124,8 +124,8 @@ test("usa el SKU y precio del color seleccionado", () => {
 for (const pairs of [1, 9, 10]) {
   test(`${pairs} combos, conserva SKU y cantidades reales`, () => {
     const result = price([item("INS-MATE-BLAN", pairs), item("INS-BOMB-NEGR", pairs)]);
-    assert.deepEqual(result.products.map((line) => line.ajustePorcentaje), [pairs < 10 ? 25 : 35, pairs < 10 ? 25 : 35]);
-    assert.equal(result.total, pairs * 20000 * (pairs < 10 ? .75 : .65));
+    assert.deepEqual(result.products.map((line) => line.ajustePorcentaje), [pairs < 10 ? 11.7 : 23.5, pairs < 10 ? 11.7 : 23.5]);
+    assert.equal(result.total, pairs * 20000 * (pairs < 10 ? .883 : .765));
     assert.deepEqual(buildCartOrderProducts(result.groups, "none").map((line) => [line.nombre, line.cantidad]), [["INS-MATE-BLAN", pairs], ["INS-BOMB-NEGR", pairs]]);
   });
 }
@@ -133,18 +133,18 @@ for (const pairs of [1, 9, 10]) {
 test("sobrantes conservan el tramo de toda la presentación y las líneas no se deduplican", () => {
   const result = price([item("INS-MATE-BLAN", 12), item("INS-BOMB-NEGR", 10)]);
   assert.deepEqual(result.productos.map((line) => [line.nombre, line.cantidad, line.ajuste_porcentaje]), [
-    ["INS-MATE-BLAN", 10, 35], ["INS-MATE-BLAN", 2, 27.2], ["INS-BOMB-NEGR", 10, 35],
+    ["INS-MATE-BLAN", 10, 23.5], ["INS-MATE-BLAN", 2, 14.3], ["INS-BOMB-NEGR", 10, 23.5],
   ]);
-  assert.equal(result.total, 144560);
+  assert.equal(result.total, 170140);
   const submitted = buildCartOrderProducts(result.groups, "none");
   assert.equal(submitted[0].cantidad, 12);
-  assert.equal(submitted[0].subtotal, 79560);
-  assert.equal(submitted[0].precio_unitario, 6630);
+  assert.equal(submitted[0].subtotal, 93640);
+  assert.equal(submitted[0].precio_unitario, 7803);
 });
 
 test("el individual gana si el combo encarece los mates; Milkshake y otros grupos no forman pares", () => {
   const result = price([item("INS-MATE-BLAN", 10), item("INS-BOMB-NEGR", 1, 100)]);
-  assert.equal(result.total, 72900);
+  assert.equal(result.total, 85800);
   assert.ok(result.products.every((line) => !line.combo));
   for (const mate of [item("INS-VASO-MILK", 10), item("INS-MATE-BLAN", 10, 10000, { category: "OTRO" })]) {
     assert.ok(price([mate, item("INS-BOMB-NEGR", 10)]).products.every((line) => !line.combo));
@@ -153,7 +153,7 @@ test("el individual gana si el combo encarece los mates; Milkshake y otros grupo
 
 test("usa la cantidad de pares más conveniente; en empate queda el individual", () => {
   const result = price([item("INS-MATE-BLAN", 12, 1), item("INS-BOMB-NEGR", 15, 1)]);
-  assert.equal(result.total, 19);
+  assert.equal(result.total, 21);
   assert.deepEqual(result.products.filter((line) => line.combo).map((line) => line.cantidad), [12, 12]);
   const tie = price([item("INS-MATE-BLAN", 1, 1), item("INS-BOMB-NEGR", 1, 1)]);
   assert.ok(tie.products.every((line) => !line.combo));
@@ -165,8 +165,8 @@ test("cupones, categorías y cambio transferencia/online sin acumulación", () =
   assert.equal(individual.total, 120000);
   assert.equal(individual.descuentoCupon, 80000);
   assert.ok(individual.products.every((line) => line.couponApplied && !line.combo));
-  assert.equal(price(items, { coupon: coupon(30) }).total, 130000);
-  assert.equal(price(items, { coupon: coupon(30) }).descuentoCupon, 0);
+  assert.equal(price(items, { coupon: coupon(30) }).total, 140000);
+  assert.equal(price(items, { coupon: coupon(30) }).descuentoCupon, 60000);
   const options = { coupon: coupon(40, { porcentajeDescuentoTarjeta: 12 }) };
   assert.equal(price(items, { ...options, paymentMethod: "online" }).total, 176000);
   assert.equal(price(items, { ...options, paymentMethod: "transfer" }).total, 120000);
@@ -181,12 +181,12 @@ for (const facturaTipo of ["none", "A", "B"]) {
     const net = (p, q, d) => facturaTipo === "none"
       ? calculateCheckoutLinePricing(p, q, d).subtotalNeto
       : calculateInvoiceLine({ precioMinoristaConIva: p, cantidad: q, descuentoPorcentaje: d }).netoFinal;
-    let minimum = net(6, 6, 27.2) + net(7, 6, 27.2) + net(1, 10, 15);
+    let minimum = net(6, 6, 14.3) + net(7, 6, 14.3) + net(1, 10, 0);
     for (let white = 0; white <= 6; white++) for (let black = 0; black <= 6; black++) {
       const pairs = white + black;
       if (!pairs || pairs > 10) continue;
-      const d = pairs >= 10 ? 35 : 25;
-      minimum = Math.min(minimum, net(6, white, d) + net(6, 6 - white, 27.2) + net(7, black, d) + net(7, 6 - black, 27.2) + net(1, pairs, d) + net(1, 10 - pairs, 15));
+      const d = pairs >= 10 ? 23.5 : 11.7;
+      minimum = Math.min(minimum, net(6, white, d) + net(6, 6 - white, 14.3) + net(7, black, d) + net(7, 6 - black, 14.3) + net(1, pairs, d) + net(1, 10 - pairs, 0));
     }
     assert.equal(result.subtotalSinIva, minimum);
     assert.equal(price([...inputs].reverse(), { facturaTipo }).total, result.total);

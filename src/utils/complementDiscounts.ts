@@ -16,13 +16,13 @@ export const getComplementFixedDiscountPercentage = (item: ComplementInput): num
 
 // El padre de los vasos agrupa capacidades diferentes; cada SKU cuenta por separado.
 const COMPLEMENT_TIERS: Record<string, number> = {
-  'VASO ALUM 500ML': 21.29,
-  'VASO ALUM 600ML': 22.72,
-  'VASO ALUM 1L': 19.6,
-  'MATE-ALUM-140': 22.72,
-  'INS-MATE-GENE': 27.2,
-  'INS-TAZA-GENE': 25.64,
-  'INS-VASO-MILK-GENE': 32.01,
+  'VASO ALUM 500ML': 7.4,
+  'VASO ALUM 600ML': 9.1,
+  'VASO ALUM 1L': 5.4,
+  'MATE-ALUM-140': 9.1,
+  'INS-MATE-GENE': 14.3,
+  'INS-TAZA-GENE': 12.5,
+  'INS-VASO-MILK-GENE': 20,
 };
 
 const COMPLEMENT_PRESENTATIONS: Record<string, string> = {
@@ -53,8 +53,8 @@ export const getComplementDiscountPercentage = (
   const presentation = getComplementPresentation(item);
   return presentation
     ? quantity >= 10
-      ? (COMPLEMENT_TIERS[presentation] ?? 15)
-      : 15
+      ? (COMPLEMENT_TIERS[presentation] ?? 0)
+      : 0
     : 0;
 };
 

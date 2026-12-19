@@ -1,4 +1,4 @@
-import { getComplementFixedDiscountPercentage, getComplementQuantityTier, getMateComboComponent, isComplement } from "../utils/complementDiscounts";
+import { getComplementDiscountPercentage, getComplementQuantityTier, getMateComboComponent, isComplement } from "../utils/complementDiscounts";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { Bell, Check, ChevronDown, ShoppingCart, Sparkles } from "lucide-react";
@@ -30,7 +30,6 @@ import {
 import {
   getVariantImage,
   getVariantItemId,
-  getVariantPromotionalPrice,
   getVariantPrice,
   getVariantRetailPrice,
 } from "../utils/pricing";
@@ -279,16 +278,13 @@ export function ProductPage() {
     if (isComplement({ id: product.id, grupo: product.category })) {
       setCurrentPrice(getVariantPrice(product, selectedColor, selectedWeight));
       const itemId = getVariantItemId(product, selectedColor, selectedWeight);
-      const fixedPercentage = getComplementFixedDiscountPercentage({ id: itemId, grupo: product.category });
-      const hasDifferentialDiscount = getComplementQuantityTier({
+      const percentage = getComplementDiscountPercentage({
         id: itemId,
         grupo: product.category,
         idPadre: product.parentItemId,
-      }) !== null;
-      setCurrentPromotionalPrice(fixedPercentage
-        ? calculateCheckoutLinePricing(getVariantPrice(product, selectedColor, selectedWeight) ?? 0, quantity, fixedPercentage).precioUnitarioNeto
-        : hasDifferentialDiscount
-        ? getVariantPromotionalPrice(product, selectedColor, selectedWeight)
+      }, quantity);
+      setCurrentPromotionalPrice(percentage
+        ? calculateCheckoutLinePricing(getVariantPrice(product, selectedColor, selectedWeight) ?? 0, quantity, percentage).precioUnitarioNeto
         : undefined);
       return;
     }
@@ -397,7 +393,7 @@ export function ProductPage() {
     selectedWeight
   );
   const selectedItemId = getVariantItemId(product, selectedColor, selectedWeight);
-  const fixedComplementPercentage = getComplementFixedDiscountPercentage({ id: selectedItemId, grupo: product.category });
+  const complementPercentage = getComplementDiscountPercentage({ id: selectedItemId, grupo: product.category, idPadre: product.parentItemId }, quantity);
   const complementQuantityTier = getComplementQuantityTier({
     id: selectedItemId,
     grupo: product.category,
@@ -557,7 +553,7 @@ export function ProductPage() {
                       </span>
                       <span className="rounded-full bg-black px-2.5 py-1 text-xs font-semibold text-white">
                         -
-                        {isComplement({ id: product.id, grupo: product.category }) ? `${(fixedComplementPercentage || 15).toLocaleString("es-AR")}%` : getDiscountPercentageForProduct(
+                        {isComplement({ id: product.id, grupo: product.category }) ? `${complementPercentage.toLocaleString("es-AR")}%` : getDiscountPercentageForProduct(
                           product,
                           quantity,
                           selectedWeight ?? undefined,
@@ -616,7 +612,7 @@ export function ProductPage() {
                     Combo mate + bombilla negra
                   </p>
                   <p className="mt-1">
-                    25% OFF por transferencia. Llevando 10 pares o más, obtenés 35% OFF.
+                    11,7% OFF por transferencia. Llevando 10 pares o más, obtenés 23,5% OFF.
                   </p>
                 </div>
               )}

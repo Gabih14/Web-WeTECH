@@ -85,13 +85,13 @@ export default function CartModal({ isOpen, onClose }: CartModalProps) {
     .flatMap((group) => group.lines)
     .find((line) => line.combo)?.ajustePorcentaje;
   const mateComboMessage = mateCombo.mates > 0 && mateCombo.bombillas === 0
-    ? "Agregá una bombilla negra y obtené 25% OFF en el combo por transferencia."
+    ? "Agregá una bombilla negra y obtené 11,7% OFF en el combo por transferencia."
     : mateCombo.bombillas > 0 && mateCombo.mates === 0
-      ? "Agregá un mate blanco o negro y obtené 25% OFF en el combo por transferencia."
-      : appliedMateCombo.pairs > 0 && appliedComboPercentage === 35
-        ? `Combo aplicado en ${appliedMateCombo.pairs} pares: 35% OFF por transferencia.`
-        : appliedMateCombo.pairs > 0 && appliedComboPercentage === 25
-          ? `Combo aplicado en ${appliedMateCombo.pairs} ${appliedMateCombo.pairs === 1 ? "par" : "pares"}: 25% OFF.${mateCombo.pairs < 10 ? ` Agregá ${10 - mateCombo.pairs} ${10 - mateCombo.pairs === 1 ? "par" : "pares"} para alcanzar 35% OFF.` : " Se aplicó la opción más conveniente."}`
+      ? "Agregá un mate blanco o negro y obtené 11,7% OFF en el combo por transferencia."
+      : appliedMateCombo.pairs > 0 && appliedComboPercentage === 23.5
+        ? `Combo aplicado en ${appliedMateCombo.pairs} pares: 23,5% OFF por transferencia.`
+        : appliedMateCombo.pairs > 0 && appliedComboPercentage === 11.7
+          ? `Combo aplicado en ${appliedMateCombo.pairs} ${appliedMateCombo.pairs === 1 ? "par" : "pares"}: 11,7% OFF.${mateCombo.pairs < 10 ? ` Agregá ${10 - mateCombo.pairs} ${10 - mateCombo.pairs === 1 ? "par" : "pares"} para alcanzar 23,5% OFF.` : " Se aplicó la opción más conveniente."}`
           : mateCombo.pairs > 0
             ? "Tenés mate y bombilla; conservamos los descuentos individuales porque ofrecen el menor precio."
           : null;

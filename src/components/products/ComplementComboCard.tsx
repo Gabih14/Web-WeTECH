@@ -48,7 +48,7 @@ export function ComplementComboCard({ combo }: { combo: ComplementCombo }) {
         </div>
         <div className="mt-auto">
           <p className="text-base font-bold text-gray-900">${formatPrice(total / quantity)} <span className="text-[11px] font-normal">por combo</span></p>
-          <p className="text-[11px] font-medium text-amber-600">Por transferencia. 25% OFF; desde 10 combos, 35% OFF.</p>
+          <p className="text-[11px] font-medium text-amber-600">Por transferencia. 11,7% OFF; desde 10 combos, 23,5% OFF.</p>
         </div>
         <div>
           <span className="text-[11px] text-gray-400">Cantidad de combos</span>

@@ -1837,7 +1837,7 @@ export function ProductsPage({ searchMode = false }: ProductsPageProps) {
               <div className="col-span-2 row-start-2 flex w-full items-start gap-2 rounded-xl border border-yellow-200 bg-yellow-50 px-3 py-2 text-xs font-medium leading-snug text-yellow-950 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:max-w-xl sm:text-sm">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
                 <span>
-                  Combo mate + bombilla negra: 25% OFF. Desde 10 pares: 35% OFF por transferencia.
+                  Combo mate + bombilla negra: 11,7% OFF. Desde 10 pares: 23,5% OFF por transferencia.
                 </span>
               </div>
             )}
