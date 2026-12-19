@@ -104,8 +104,8 @@ export const calculateCartPricing = (
   let best = individual;
   let bestTotal = total(best);
   // Mismo orden de candidatos y márgenes de redondeo que PedidoService.aplicarCombosMate.
-  for (const percentage of [25, 35]) {
-    if (percentage === 35 && pairs < 10) continue;
+  for (const percentage of [11.7, 23.5]) {
+    if (percentage === 23.5 && pairs < 10) continue;
     const saving = ({ index }: typeof mates[number]) => {
       const line = individual[index][0];
       return line.precioBaseUnitario * (percentage - line.ajustePorcentaje) / 100;
@@ -118,10 +118,10 @@ export const calculateCartPricing = (
       || a.group.lines[0].nombre.localeCompare(b.group.lines[0].nombre)
       || a.group.item.quantity - b.group.item.quantity);
     const minimumSaving = Math.min(...mates.map(saving)) + Math.min(...bombillas.map(saving));
-    if (percentage === 35 && minimumSaving <= 0) continue;
+    if (percentage === 23.5 && minimumSaving <= 0) continue;
     const roundingMargin = Math.ceil(4 * (mates.length + bombillas.length) / minimumSaving);
     const start = Math.max(10, pairs - roundingMargin);
-    const counts = percentage === 25
+    const counts = percentage === 11.7
       ? Array.from({ length: Math.min(9, pairs) }, (_, i) => i + 1)
       : Array.from({ length: pairs - start + 1 }, (_, i) => pairs - i);
     for (const count of counts) {

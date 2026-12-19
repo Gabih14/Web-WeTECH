@@ -117,6 +117,28 @@ es nulo. En pago online no se aplica este descuento. Los cupones compiten con
 este porcentaje sin acumularse. Esta regla debe replicarse en la validación de
 precios del backend antes de publicar el cambio.
 
+### Complementos y combos
+
+Los complementos de aluminio e insertos no tienen descuento autom?tico de 1 a 9
+unidades. Desde 10 unidades de la misma presentaci?n (sumando colores), por
+transferencia se aplica:
+
+| Presentaci?n | Descuento |
+| --- | --- |
+| Mate de aluminio | 9,10% |
+| Vaso de aluminio 600 ml | 9,10% |
+| Vaso de aluminio 1 litro | 5,4% |
+| Vaso de aluminio 500 ml | 7,4% |
+| Inserto mate | 14,3% |
+| Inserto taza | 12,5% |
+| Inserto milkshake | 20% |
+
+El combo mate + bombilla negra tiene 11,7% por transferencia de 1 a 9 pares
+y 23,5% desde 10 pares. Se conserva la opci?n m?s conveniente frente a los
+precios individuales y cupones, sin acumular descuentos. Los sobrantes conservan
+la regla de su presentaci?n. Los l?pices mantienen el 6,38%. Estas reglas tambi?n
+deben actualizarse en el backend que valida los pedidos antes de publicar.
+
 ### Cupones
 
 El porcentaje depende del método de pago:

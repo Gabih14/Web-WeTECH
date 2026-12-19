@@ -1,4 +1,4 @@
-import { getComplementFixedDiscountPercentage, getComplementQuantityTier, getMateComboComponent, isComplement } from "../../utils/complementDiscounts";
+import { getComplementDiscountPercentage, getComplementQuantityTier, getMateComboComponent, isComplement } from "../../utils/complementDiscounts";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { Product } from "../../types";
 import { Bell, ChevronDown, ShoppingCart, Check, Zap } from "lucide-react";
@@ -21,7 +21,7 @@ import {
   getPurchaseState,
   getVariantStock,
 } from "../../utils/cartPurchase";
-import { getVariantImage, getVariantItemId, getVariantPrice, getVariantPromotionalPrice, getVariantRetailPrice } from "../../utils/pricing";
+import { getVariantImage, getVariantItemId, getVariantPrice, getVariantRetailPrice } from "../../utils/pricing";
 import { formatPrice } from "../../utils/money";
 import { calculateCheckoutLinePricing } from "../../utils/checkoutPricing";
 import { ColorSwatch } from "./ColorSwatch";
@@ -136,16 +136,13 @@ export function ProductCard({
     if (isComplement({ id: product.id, grupo: product.category })) {
       setCurrentPrice(getVariantPrice(product, selectedColor, selectedWeight));
       const itemId = getVariantItemId(product, selectedColor, selectedWeight);
-      const fixedPercentage = getComplementFixedDiscountPercentage({ id: itemId, grupo: product.category });
-      const hasDifferentialDiscount = getComplementQuantityTier({
+      const percentage = getComplementDiscountPercentage({
         id: itemId,
         grupo: product.category,
         idPadre: product.parentItemId,
-      }) !== null;
-      setCurrentPromotionalPrice(fixedPercentage
-        ? calculateCheckoutLinePricing(getVariantPrice(product, selectedColor, selectedWeight) ?? 0, quantity, fixedPercentage).precioUnitarioNeto
-        : hasDifferentialDiscount
-        ? getVariantPromotionalPrice(product, selectedColor, selectedWeight)
+      }, quantity);
+      setCurrentPromotionalPrice(percentage
+        ? calculateCheckoutLinePricing(getVariantPrice(product, selectedColor, selectedWeight) ?? 0, quantity, percentage).precioUnitarioNeto
         : undefined);
     } else if (shouldApplyDiscount(product)) {
       const base =
@@ -206,7 +203,7 @@ export function ProductCard({
     : undefined;
   const displayImage = getVariantImage(product, selectedColor, selectedWeight);
   const selectedItemId = getVariantItemId(product, selectedColor, selectedWeight);
-  const fixedComplementPercentage = getComplementFixedDiscountPercentage({ id: selectedItemId, grupo: product.category });
+  const complementPercentage = getComplementDiscountPercentage({ id: selectedItemId, grupo: product.category, idPadre: product.parentItemId }, quantity);
   const complementQuantityTier = getComplementQuantityTier({
     id: selectedItemId,
     grupo: product.category,
@@ -238,7 +235,7 @@ export function ProductCard({
         <div className="absolute top-3 left-3 z-10 flex items-center gap-1 bg-black text-white text-[10px] font-semibold px-2 py-1 rounded-full tracking-wide">
           <Zap className="w-2.5 h-2.5 fill-yellow-400 text-yellow-400" />
           -{isComplement({ id: product.id, grupo: product.category })
-            ? `${(fixedComplementPercentage || 15).toLocaleString("es-AR")}%`
+            ? `${complementPercentage.toLocaleString("es-AR")}%`
             : getDiscountPercentageForProduct(
                 product,
                 quantity,
