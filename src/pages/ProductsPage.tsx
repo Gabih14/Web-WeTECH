@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Filter, Minus, Plus, Sparkles, X } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { ArrowLeft, Filter, Minus, Plus, Sparkles, X } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 import { categories } from "../data/categories";
 import { ProductCard } from "../components/products/ProductCard";
 import { ComplementComboCard } from "../components/products/ComplementComboCard";
@@ -1832,6 +1832,15 @@ export function ProductsPage({ searchMode = false }: ProductsPageProps) {
               <p className="mt-1 text-sm text-gray-600">
                 {filteredProducts.length} {filteredProducts.length === 1 ? "producto" : "productos"}
               </p>
+              {searchMode && (
+                <Link
+                  to="/products"
+                  className="mt-3 inline-flex items-center gap-2 rounded-md bg-yellow-400 px-4 py-2 text-sm font-medium text-black transition-colors hover:bg-yellow-500 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-offset-2"
+                >
+                  <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                  Volver a la tienda
+                </Link>
+              )}
             </div>
             {selectedCategory === "COMPLEMENTOS PARA IMPRESION 3D" && (
               <div className="col-span-2 row-start-2 flex w-full items-start gap-2 rounded-xl border border-yellow-200 bg-yellow-50 px-3 py-2 text-xs font-medium leading-snug text-yellow-950 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:max-w-xl sm:text-sm">
