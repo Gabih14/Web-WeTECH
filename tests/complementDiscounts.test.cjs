@@ -19,13 +19,13 @@ const price = (items, options = {}) => {
   return { groups, products, ...buildOrderAmounts({ products, facturaTipo: options.facturaTipo }) };
 };
 
-test("lapices Hellbot de cualquier color: 12% solo por transferencia, sin tramos", () => {
+test("lapices Hellbot de cualquier color: 6,38% solo por transferencia, sin tramos", () => {
   for (const sku of ["HB-LAPIZ3D-BLANCO", "HB-LAPIZ3D-AZUL", "HB-LAPIZ3D-ROSA"]) {
     for (const quantity of [1, 10, 50]) {
       const items = [item(sku, quantity, 34090, { promotionalPrice: undefined })];
       const result = price(items);
-      assert.equal(result.products[0].ajustePorcentaje, 12);
-      assert.equal(result.total, Math.round(34090 * quantity * (1 - 12 / 100)));
+      assert.equal(result.products[0].ajustePorcentaje, 6.38);
+      assert.equal(result.total, Math.round(34090 * quantity * (1 - 6.38 / 100)));
       assert.equal(price(items, { paymentMethod: "online" }).total, 34090 * quantity);
     }
   }
@@ -35,10 +35,10 @@ test("lapices Hellbot de cualquier color: 12% solo por transferencia, sin tramos
 
 test("lapices Hellbot: usa el SKU seleccionado y compara el cupon sin acumular", () => {
   const items = [item("item:HB-LAPIZ3D-BLANCO", 1, 34090, { itemId: "HB-LAPIZ3D-BLANCO" })];
-  assert.equal(price(items, { coupon: coupon(5) }).products[0].ajustePorcentaje, 12);
-  assert.equal(price(items, { coupon: coupon(15) }).products[0].ajustePorcentaje, 15);
+  assert.equal(price(items, { coupon: coupon(5) }).products[0].ajustePorcentaje, 6.38);
+  assert.equal(price(items, { coupon: coupon(10) }).products[0].ajustePorcentaje, 10);
   assert.equal(price(items, { paymentMethod: "online", coupon: coupon(5) }).products[0].ajustePorcentaje, 5);
-  assert.equal(price(items, { facturaTipo: "A" }).products[0].ajustePorcentaje, 12);
+  assert.equal(price(items, { facturaTipo: "A" }).products[0].ajustePorcentaje, 6.38);
   assert.equal(getComplementQuantityTier({ id: "HB-LAPIZ3D-BLANCO", grupo: CATEGORY }), null);
 });
 
