@@ -21,6 +21,10 @@ import { captureCouponFromSearch } from "./utils/couponPrefill";
 const WgQuotePreview = import.meta.env.DEV
   ? lazy(() => import("./pages/WgQuotePreview"))
   : null;
+// Ensayo V3 -> V4: igual que la vista previa, inexistente en el build de produccion.
+const WgCheckoutTrial = import.meta.env.DEV
+  ? lazy(() => import("./pages/WgCheckoutTrial"))
+  : null;
 
 function CouponUrlCapture() {
   const location = useLocation();
@@ -63,6 +67,12 @@ function App() {
                   <Route
                     path="/validacion-wg/presupuesto"
                     element={<Suspense fallback={null}><WgQuotePreview /></Suspense>}
+                  />
+                )}
+                {WgCheckoutTrial && (
+                  <Route
+                    path="/validacion-wg/checkout"
+                    element={<Suspense fallback={null}><WgCheckoutTrial /></Suspense>}
                   />
                 )}
                 <Route path="*" element={<NotFoundPage />} />
