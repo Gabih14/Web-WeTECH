@@ -11,7 +11,7 @@ export const isComplement = (item: ComplementInput): boolean =>
 
 export const getComplementFixedDiscountPercentage = (item: ComplementInput): number =>
   isComplement(item) && item.id.trim().toUpperCase().startsWith('HB-LAPIZ3D-')
-    ? 12
+    ? 6.38
     : 0;
 
 // El padre de los vasos agrupa capacidades diferentes; cada SKU cuenta por separado.

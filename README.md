@@ -111,7 +111,7 @@ El descuento automático sólo se aplica en pagos por transferencia.
   acumulada.
 
 Los complementos cuyo SKU empieza con `HB-LAPIZ3D-` (cualquier color) reciben
-un descuento fijo del 12% por transferencia, desde una unidad y sin escala
+un descuento fijo del 6,38% por transferencia, desde una unidad y sin escala
 por cantidad. Se calcula desde el precio de lista incluso si `promotionalPrice`
 es nulo. En pago online no se aplica este descuento. Los cupones compiten con
 este porcentaje sin acumularse. Esta regla debe replicarse en la validación de
@@ -136,7 +136,7 @@ transferencia se aplica:
 El combo mate + bombilla negra tiene 11,7% por transferencia de 1 a 9 pares
 y 23,5% desde 10 pares. Se conserva la opci?n m?s conveniente frente a los
 precios individuales y cupones, sin acumular descuentos. Los sobrantes conservan
-la regla de su presentaci?n. Los l?pices mantienen el 12%. Estas reglas tambi?n
+la regla de su presentaci?n. Los l?pices mantienen el 6,38%. Estas reglas tambi?n
 deben actualizarse en el backend que valida los pedidos antes de publicar.
 
 ### Cupones
