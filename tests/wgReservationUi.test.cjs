@@ -165,3 +165,16 @@ test("total reservado distinto del cotizado: alerta bloqueante", () => {
   const pending = { version: 1, key: "wg-ensayo:clave-ui-000000000000", body: {}, quote, savedAt: T0.toISOString(), intentoId: "i-1", lastView: view };
   assert.match(render({ ...baseState, pending, view, totalMismatch: true }).text, /no coincide con el cotizado/);
 });
+
+test("auditoría real bloquea confirmar, recuperar con POST y descartar; permite GET", async () => {
+  const quote = mockQuote(request, T0, 30000);
+  assert.equal(render({ ...baseState, quote, quotedRequest: request }, { remoteReadOnly: true }).button("wg-confirmar").disabled, true);
+  const { flow } = flowFor("incierta");
+  await flow.requestQuote(request);
+  await flow.confirm(cliente);
+  const ui = render(flow.getState(), { remoteReadOnly: true });
+  assert.equal(ui.button("wg-conciliar").disabled, true);
+  assert.equal(ui.button("wg-descartar").disabled, true);
+  assert.equal(ui.button("wg-consultar").disabled, false);
+  assert.match(ui.text, /Pago confirmado: sin evidencia autoritativa V5/);
+});

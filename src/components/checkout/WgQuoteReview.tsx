@@ -29,12 +29,13 @@ const statusMessage: Record<Exclude<WgQuoteStatus, "vigente">, string> = {
 
 const discountLabel = { producto: "Descuento", cupon: "Cupón", combo: "Combo mate + bombilla" };
 
-export function WgQuoteReview({ quote, status, changes = [], accepted, onAccept }: {
+export function WgQuoteReview({ quote, status, changes = [], accepted, onAccept, reservationEnabled = false }: {
   quote: WgQuote;
   status: WgQuoteStatus;
   changes?: WgQuoteChange[];
   accepted: boolean;
   onAccept: () => void;
+  reservationEnabled?: boolean;
 }) {
   const current = status === "vigente";
   return (
@@ -66,7 +67,7 @@ export function WgQuoteReview({ quote, status, changes = [], accepted, onAccept 
               <span className="block break-words">{line.descripcion ?? line.sku} × {line.cantidad}</span>
               <span className="block text-xs text-gray-600">
                 {pesos(line.precioUnitarioFinalPesos)} c/u ·{" "}
-                {quote.factura === "X" ? "precio final" : `IVA ${percentage(line.alicuota)} incluido`}
+                {quote.factura === "X" ? "precio final" : line.alicuota === null ? "IVA incluido; alícuota no informada" : `IVA ${percentage(line.alicuota)} incluido`}
                 {line.descuentoOrigen !== "ninguno" &&
                   ` · ${discountLabel[line.descuentoOrigen]} ${percentage(line.descuentoPorcentaje)}`}
                 {line.cotizacionDolar && ` · Dólar ${pesos(line.cotizacionDolar)}`}
@@ -101,7 +102,7 @@ export function WgQuoteReview({ quote, status, changes = [], accepted, onAccept 
       <button type="button" onClick={onAccept} disabled={accepted || !current} className="mt-4 rounded bg-yellow-400 px-4 py-2 font-medium disabled:opacity-60">
         {accepted ? "Presupuesto aceptado" : "Aceptar presupuesto"}
       </button>
-      <p className="mt-2 text-xs text-gray-600">La compra WG permanece deshabilitada hasta validar la reserva real.</p>
+      <p className="mt-2 text-xs text-gray-600">{reservationEnabled ? "Aceptar el presupuesto permite confirmar una reserva en WG PRUEBA. La transferencia sigue pendiente." : "La compra WG permanece deshabilitada hasta validar la reserva real."}</p>
     </section>
   );
 }

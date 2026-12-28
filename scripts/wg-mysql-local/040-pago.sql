@@ -1,0 +1,37 @@
+-- V5: DDL de 20261216; no despacha dinero ni activa workers.
+CREATE TABLE checkout_wg_pago (
+  id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  clave_operacion CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  clave_referencia CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  conflicto_con CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  intento_id CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  pedido_id INT NULL,
+  outbox_id INT NULL,
+  external_id VARCHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  importe_centavos DECIMAL(32,0) NOT NULL,
+  evidencia JSON NOT NULL,
+  estado VARCHAR(24) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  recibido_wg BOOLEAN NOT NULL DEFAULT FALSE,
+  ultimo_http SMALLINT NULL,
+  ultimo_motivo VARCHAR(100) NULL,
+  creado_ms BIGINT UNSIGNED NOT NULL,
+  actualizado_ms BIGINT UNSIGNED NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_checkout_pago_operacion (clave_operacion),
+  UNIQUE KEY uq_checkout_pago_referencia (clave_referencia),
+  UNIQUE KEY uq_checkout_pago_outbox (outbox_id),
+  KEY idx_checkout_pago_intento (intento_id),
+  KEY idx_checkout_pago_pedido (pedido_id),
+  KEY idx_checkout_pago_external (external_id),
+  KEY idx_checkout_pago_estado (estado),
+  KEY idx_checkout_pago_conflicto (conflicto_con),
+  CONSTRAINT fk_checkout_pago_intento FOREIGN KEY (intento_id) REFERENCES checkout_wg_intento(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_checkout_pago_pedido FOREIGN KEY (pedido_id) REFERENCES pedido(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_checkout_pago_outbox FOREIGN KEY (outbox_id) REFERENCES erp_outbox(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_checkout_pago_conflicto FOREIGN KEY (conflicto_con) REFERENCES checkout_wg_pago(id) ON DELETE RESTRICT,
+  CONSTRAINT ck_checkout_pago_importe CHECK (importe_centavos > 0),
+  CONSTRAINT ck_checkout_pago_estado CHECK (estado IN ('PENDIENTE_WG','INCIERTO_WG','GUARDADO_WG','RECIBIDO_WG','REVISION')),
+  CONSTRAINT ck_checkout_pago_conflicto CHECK (
+    (conflicto_con IS NULL AND clave_operacion IS NOT NULL AND clave_referencia IS NOT NULL)
+    OR (conflicto_con IS NOT NULL AND clave_operacion IS NULL AND clave_referencia IS NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

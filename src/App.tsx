@@ -25,6 +25,9 @@ const WgQuotePreview = import.meta.env.DEV
 const WgCheckoutTrial = import.meta.env.DEV
   ? lazy(() => import("./pages/WgCheckoutTrial"))
   : null;
+const WgSandboxCheckout = import.meta.env.DEV
+  ? lazy(() => import("./pages/WgSandboxCheckout"))
+  : null;
 
 function CouponUrlCapture() {
   const location = useLocation();
@@ -50,7 +53,9 @@ function App() {
             <CouponUrlCapture />
             <Navbar />
             <main className="pt-48 sm:pt-44 w-full overflow-x-hidden">
+              {import.meta.env.DEV && import.meta.env.VITE_API_URL === 'http://127.0.0.1:3000' && <a className="block bg-amber-100 p-3 text-center font-semibold text-amber-950" href="/laboratorio/wg">Laboratorio local · Comprar en WG PRUEBA</a>}
               <Routes>
+                {WgSandboxCheckout && <Route path="/laboratorio/wg" element={<Suspense fallback={null}><WgSandboxCheckout /></Suspense>} />}
                 <Route path="/" element={<HomePage />} />
                 <Route path="/search" element={<SearchResultsPage />} />
                 <Route path="/products" element={<ProductsPage />} />

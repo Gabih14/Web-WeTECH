@@ -1,0 +1,1969 @@
+{
+  "fecha": "2026-12-28T15:33:36.737Z",
+  "soloLectura": true,
+  "git": {
+    "frontend": {
+      "rama": "mainDev",
+      "head": "49ad70be5cb4fd62b12e8b2ca0d7f2e6d40832a6",
+      "referencia": "49ad70b",
+      "status": [
+        "M package.json",
+        " M src/App.tsx",
+        " M src/components/checkout/WgQuoteReview.tsx",
+        " M src/components/checkout/WgReservationPanel.tsx",
+        " M src/components/products/ProductCard.tsx",
+        " M src/pages/ProductPage.tsx",
+        " M src/pages/WgCheckoutTrial.tsx",
+        " M src/services/wgReservation.ts",
+        " M src/services/wgReservationMock.ts",
+        " M src/utils/wgCatalog.ts",
+        " M src/utils/wgQuote.ts",
+        " M src/utils/wgReservation.ts",
+        " M tests/clienteLookup.test.cjs",
+        " M tests/wgQuote.test.cjs",
+        " M tests/wgReservation.test.cjs",
+        " M tests/wgReservationUi.test.cjs",
+        " M tests/wgTrialBuild.test.cjs",
+        " M tsconfig.app.tsbuildinfo",
+        " M vite.config.ts",
+        "?? docs/archivo/",
+        "?? docs/evidence/",
+        "?? docs/wg-checkout-carrito-20261227.md",
+        "?? docs/wg-clientes-v4-20261225.md",
+        "?? docs/wg-corte-auditoria-2026-12-28.md",
+        "?? docs/wg-integral-conciliacion-v5-20261226.md",
+        "?? docs/wg-local-react-20261226.md",
+        "?? docs/wg-mysql-local-plan-20261224.md",
+        "?? docs/wg-mysql-local-resultados-20261224.md",
+        "?? docs/wg-precio-venta-correccion-20261224.md",
+        "?? docs/wg-primera-compra-auditoria-20261224.md",
+        "?? docs/wg-primera-reserva-v4-20261224.md",
+        "?? docs/wg-react-reserva-controlada-20261226.md",
+        "?? docs/wg-sandbox-local.md",
+        "?? docs/wg-transferencia-lab-diseno-20261225.md",
+        "?? docs/wg-transferencia-v5-preparacion-20261225.md",
+        "?? scripts/wg-auditar-precios.cjs",
+        "?? scripts/wg-catalog-read-check.cjs",
+        "?? scripts/wg-clientes-backend/",
+        "?? scripts/wg-compra-integral-lab.cjs",
+        "?? scripts/wg-corte-audit-read.cjs",
+        "?? scripts/wg-corte-backend-tests/",
+        "?? scripts/wg-corte-install-tests.cjs",
+        "?? scripts/wg-corte-local-fixes.cjs",
+        "?? scripts/wg-corte-plan.cjs",
+        "?? scripts/wg-financiero-backend/",
+        "?? scripts/wg-financiero-rollback.cjs",
+        "?? scripts/wg-integral-policy.cjs",
+        "?? scripts/wg-integral-preflight.cjs",
+        "?? scripts/wg-lab-preflight.mjs",
+        "?? scripts/wg-local-browser-check.cjs",
+        "?? scripts/wg-local.cjs",
+        "?? scripts/wg-mysql-local.mjs",
+        "?? scripts/wg-mysql-local/",
+        "?? scripts/wg-mysql-restore-check.mjs",
+        "?? scripts/wg-observar-reserva48.cjs",
+        "?? scripts/wg-precios/",
+        "?? scripts/wg-preparar-transferencia-cuit.cjs",
+        "?? scripts/wg-recuperar-pedido34.cjs",
+        "?? scripts/wg-reserva-backend/",
+        "?? scripts/wg-reserva-http-audit.cjs",
+        "?? scripts/wg-reserva-local.cjs",
+        "?? scripts/wg-reserva-policy.cjs",
+        "?? scripts/wg-reserva-preflight-final.cjs",
+        "?? scripts/wg-sandbox-backend/",
+        "?? scripts/wg-transferencia-cuit.cjs",
+        "?? scripts/wg-transferencia-http-audit.cjs",
+        "?? scripts/wg-transferencia-lab-policy.cjs",
+        "?? scripts/wg-validar-precios-vivos.cjs",
+        "?? src/components/products/WgCatalogPurchaseAction.tsx",
+        "?? src/pages/WgSandboxCheckout.tsx",
+        "?? src/services/wgSandbox.ts",
+        "?? src/utils/wgSandboxBasket.ts",
+        "?? tests/wgControlledReservation.test.cjs",
+        "?? tests/wgCutoverPlan.test.cjs",
+        "?? tests/wgExistingCustomer.test.cjs",
+        "?? tests/wgIntegralExecutor.test.cjs",
+        "?? tests/wgLabSafety.test.cjs",
+        "?? tests/wgLocalStartup.test.cjs",
+        "?? tests/wgMysqlLocal.test.cjs",
+        "?? tests/wgPriceInclusion.test.cjs",
+        "?? tests/wgProductPresentation.test.cjs",
+        "?? tests/wgSandbox.test.cjs",
+        "?? tests/wgSandboxJourney.test.cjs",
+        "?? tests/wgTransferLabPolicy.test.cjs"
+      ],
+      "archivos": [
+        "package.json",
+        "src/App.tsx",
+        "src/components/checkout/WgQuoteReview.tsx",
+        "src/components/checkout/WgReservationPanel.tsx",
+        "src/components/products/ProductCard.tsx",
+        "src/pages/ProductPage.tsx",
+        "src/pages/WgCheckoutTrial.tsx",
+        "src/services/wgReservation.ts",
+        "src/services/wgReservationMock.ts",
+        "src/utils/wgCatalog.ts",
+        "src/utils/wgQuote.ts",
+        "src/utils/wgReservation.ts",
+        "tests/clienteLookup.test.cjs",
+        "tests/wgQuote.test.cjs",
+        "tests/wgReservation.test.cjs",
+        "tests/wgReservationUi.test.cjs",
+        "tests/wgTrialBuild.test.cjs",
+        "tsconfig.app.tsbuildinfo",
+        "vite.config.ts"
+      ]
+    },
+    "backend": {
+      "rama": "dev",
+      "head": "8d663b14c0c2ca44ccd82f04ff3d6e28edf4ced9",
+      "referencia": "8d663b1",
+      "status": [
+        "M src/app.module.ts",
+        " M src/common/origenes-permitidos.ts",
+        " M src/erp/checkout-wg-v3/checkout-wg-v3.service.spec.ts",
+        " M src/erp/checkout-wg-v3/checkout-wg-v3.service.ts",
+        " M src/erp/checkout-wg-v3/checkout-wg-v3.types.ts",
+        " M src/erp/checkout-wg/arranque-laboratorio.spec.ts",
+        " M src/erp/checkout-wg/checkout-wg-financiero.entity.ts",
+        " M src/erp/checkout-wg/checkout-wg-financiero.service.ts",
+        " M src/erp/checkout-wg/checkout-wg-http.module.ts",
+        " M src/erp/checkout-wg/checkout-wg-reserva.service.ts",
+        " M src/erp/checkout-wg/checkout-wg-reserva.spec.ts",
+        " M src/erp/checkout-wg/checkout-wg.presupuesto.ts",
+        " M src/erp/checkout-wg/checkout-wg.types.ts",
+        " M src/erp/checkout-wg/cobro-financiero-wg-prueba.adapter.ts",
+        " M src/erp/checkout-wg/ensayo/flujo-v4.ts",
+        " M src/erp/checkout-wg/reserva-wg-http.adapter.ts",
+        " M src/erp/erp.config.ts",
+        " M src/erp/outbox/erp-outbox.entity.ts",
+        " M src/erp/wg/wg-api.client.ts",
+        " M src/main.ts",
+        " M src/maps/maps.module.ts",
+        " M src/vta_cliente/vta_cliente.consulta.spec.ts",
+        " M src/vta_cliente/vta_cliente.service.ts",
+        "?? docs/wg-tunel-ssh-local.md",
+        "?? scripts/wg-ensayo-local/tunel.env.example",
+        "?? scripts/wg-ensayo-local/verificar-tunel.ts",
+        "?? src/common/wg-local-http.ts",
+        "?? src/common/wg-local-startup.spec.ts",
+        "?? src/erp/checkout-wg-v3/precio-venta-wg.spec.ts",
+        "?? src/erp/checkout-wg-v3/precio-venta-wg.ts",
+        "?? src/erp/checkout-wg/cliente-checkout-wg.port.ts",
+        "?? src/erp/checkout-wg/cliente-checkout-wg.spec.ts",
+        "?? src/erp/checkout-wg/cliente-checkout-wg.ts",
+        "?? src/erp/checkout-wg/cobro-transferencia-lab.port.ts",
+        "?? src/erp/checkout-wg/ensayo/back-financiero-memoria.ts",
+        "?? src/erp/checkout-wg/financiero-laboratorio.spec.ts",
+        "?? src/erp/checkout-wg/laboratorio-wg.guard.ts",
+        "?? src/erp/checkout-wg/reserva-cancelada-wg.service.ts",
+        "?? src/erp/checkout-wg/sandbox/",
+        "?? src/erp/checkout-wg/transferencia-lab.service.ts",
+        "?? src/erp/wg/__fixtures__/",
+        "?? src/erp/wg/wg-sandbox-policy.ts",
+        "?? src/erp/wg/wg-ssh-tunnel.spec.ts",
+        "?? src/erp/wg/wg-ssh-tunnel.ts",
+        "?? src/erp/wg/wg-tunnel-lab.spec.ts",
+        "?? src/erp/wg/wg-tunnel-lab.ts",
+        "?? src/erp/wg/wg-tunnel-preflight.ts",
+        "?? src/pedido/pedido-nave-corte-audit.spec.ts"
+      ],
+      "archivos": [
+        "src/app.module.ts",
+        "src/common/origenes-permitidos.ts",
+        "src/erp/checkout-wg-v3/checkout-wg-v3.service.spec.ts",
+        "src/erp/checkout-wg-v3/checkout-wg-v3.service.ts",
+        "src/erp/checkout-wg-v3/checkout-wg-v3.types.ts",
+        "src/erp/checkout-wg/arranque-laboratorio.spec.ts",
+        "src/erp/checkout-wg/checkout-wg-financiero.entity.ts",
+        "src/erp/checkout-wg/checkout-wg-financiero.service.ts",
+        "src/erp/checkout-wg/checkout-wg-http.module.ts",
+        "src/erp/checkout-wg/checkout-wg-reserva.service.ts",
+        "src/erp/checkout-wg/checkout-wg-reserva.spec.ts",
+        "src/erp/checkout-wg/checkout-wg.presupuesto.ts",
+        "src/erp/checkout-wg/checkout-wg.types.ts",
+        "src/erp/checkout-wg/cobro-financiero-wg-prueba.adapter.ts",
+        "src/erp/checkout-wg/ensayo/flujo-v4.ts",
+        "src/erp/checkout-wg/reserva-wg-http.adapter.ts",
+        "src/erp/erp.config.ts",
+        "src/erp/outbox/erp-outbox.entity.ts",
+        "src/erp/wg/wg-api.client.ts",
+        "src/main.ts",
+        "src/maps/maps.module.ts",
+        "src/vta_cliente/vta_cliente.consulta.spec.ts",
+        "src/vta_cliente/vta_cliente.service.ts"
+      ]
+    }
+  },
+  "documentos": [
+    {
+      "nombre": "20261227 - Gabriel - Cinco tablas para tu base de pruebas.sql",
+      "bytes": 837348,
+      "sha256": "cd35e8515f5d9e90cfc7b07f3b4ae122049f210005b67bdcb7a3c197f02a6460"
+    },
+    {
+      "nombre": "20261227 - Gabriel - Tienda con WeTECH Gestion para el corte y preguntas - texto para tu IA.md",
+      "bytes": 19596,
+      "sha256": "871464b11c94e3a3acb27fef74f2c8416d502e304533e6b00a139a7cc9c4bbd0"
+    },
+    {
+      "nombre": "20261227 - Gabriel - Tienda con WeTECH Gestion para el corte y preguntas.docx",
+      "bytes": 44785,
+      "sha256": "55701f340bb49c58b2a8d407c02485b884b0e403198188de5abc0aa374ee7419"
+    }
+  ],
+  "tablas": [
+    {
+      "nombre": "bas_moneda",
+      "filasDump": 2,
+      "filasLocales": 2,
+      "engineDump": "InnoDB DEFAULT CHARSET=latin1",
+      "columnasDump": [
+        {
+          "nombre": "id",
+          "definicion": "varchar(5) NOT NULL"
+        },
+        {
+          "nombre": "id_fe",
+          "definicion": "varchar(3) DEFAULT NULL"
+        },
+        {
+          "nombre": "nombre",
+          "definicion": "varchar(25) DEFAULT NULL"
+        },
+        {
+          "nombre": "simbolo",
+          "definicion": "char(3) DEFAULT NULL"
+        },
+        {
+          "nombre": "cotizacion",
+          "definicion": "decimal(10,4) DEFAULT NULL"
+        },
+        {
+          "nombre": "color",
+          "definicion": "varchar(11) DEFAULT NULL"
+        },
+        {
+          "nombre": "color$",
+          "definicion": "varchar(11) DEFAULT NULL"
+        },
+        {
+          "nombre": "icono",
+          "definicion": "blob"
+        },
+        {
+          "nombre": "orden",
+          "definicion": "int(11) NOT NULL DEFAULT '0'"
+        }
+      ],
+      "columnasLocales": [
+        {
+          "nombre": "id",
+          "tipo": "varchar(5)",
+          "nullable": "NO",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "id_fe",
+          "tipo": "varchar(3)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "varchar(25)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "simbolo",
+          "tipo": "char(3)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "cotizacion",
+          "tipo": "decimal(10,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "color",
+          "tipo": "varchar(11)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "color$",
+          "tipo": "varchar(11)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "icono",
+          "tipo": "blob",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "orden",
+          "tipo": "int",
+          "nullable": "NO",
+          "collation": null
+        }
+      ],
+      "faltanLocales": [],
+      "adicionalesLocales": []
+    },
+    {
+      "nombre": "stk_atributo",
+      "filasDump": 438,
+      "filasLocales": 424,
+      "engineDump": "InnoDB DEFAULT CHARSET=latin1",
+      "columnasDump": [
+        {
+          "nombre": "id",
+          "definicion": "varchar(10) NOT NULL DEFAULT ''"
+        },
+        {
+          "nombre": "nombre",
+          "definicion": "varchar(30) DEFAULT NULL"
+        },
+        {
+          "nombre": "clase",
+          "definicion": "varchar(20) DEFAULT NULL"
+        },
+        {
+          "nombre": "grupo_atributo",
+          "definicion": "varchar(50) DEFAULT NULL"
+        },
+        {
+          "nombre": "subgrupo_atributo",
+          "definicion": "varchar(50) DEFAULT NULL"
+        },
+        {
+          "nombre": "grupo",
+          "definicion": "varchar(50) DEFAULT NULL"
+        },
+        {
+          "nombre": "subgrupo",
+          "definicion": "varchar(50) DEFAULT NULL"
+        },
+        {
+          "nombre": "color",
+          "definicion": "varchar(11) DEFAULT NULL"
+        },
+        {
+          "nombre": "orden",
+          "definicion": "int(11) DEFAULT NULL"
+        }
+      ],
+      "columnasLocales": [
+        {
+          "nombre": "id",
+          "tipo": "varchar(10)",
+          "nullable": "NO",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "nombre",
+          "tipo": "varchar(30)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "clase",
+          "tipo": "varchar(20)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "grupo_atributo",
+          "tipo": "varchar(50)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "subgrupo_atributo",
+          "tipo": "varchar(50)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "grupo",
+          "tipo": "varchar(50)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "subgrupo",
+          "tipo": "varchar(50)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "color",
+          "tipo": "varchar(11)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "orden",
+          "tipo": "int",
+          "nullable": "YES",
+          "collation": null
+        }
+      ],
+      "faltanLocales": [],
+      "adicionalesLocales": []
+    },
+    {
+      "nombre": "stk_atributo_nodo",
+      "filasDump": 2242,
+      "filasLocales": 2229,
+      "engineDump": "InnoDB DEFAULT CHARSET=latin1",
+      "columnasDump": [
+        {
+          "nombre": "arbol",
+          "definicion": "varchar(20) NOT NULL DEFAULT ''"
+        },
+        {
+          "nombre": "camino",
+          "definicion": "varchar(64) NOT NULL DEFAULT ''"
+        },
+        {
+          "nombre": "atributo",
+          "definicion": "varchar(10) DEFAULT NULL"
+        },
+        {
+          "nombre": "atributo_padre",
+          "definicion": "varchar(10) DEFAULT NULL"
+        }
+      ],
+      "columnasLocales": [
+        {
+          "nombre": "arbol",
+          "tipo": "varchar(20)",
+          "nullable": "NO",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "camino",
+          "tipo": "varchar(64)",
+          "nullable": "NO",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "atributo",
+          "tipo": "varchar(10)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "atributo_padre",
+          "tipo": "varchar(10)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        }
+      ],
+      "faltanLocales": [],
+      "adicionalesLocales": []
+    },
+    {
+      "nombre": "stk_item",
+      "filasDump": 1382,
+      "filasLocales": 1455,
+      "engineDump": "InnoDB DEFAULT CHARSET=latin1",
+      "columnasDump": [
+        {
+          "nombre": "id",
+          "definicion": "varchar(20) NOT NULL"
+        },
+        {
+          "nombre": "id_auxiliar",
+          "definicion": "varchar(20) DEFAULT NULL"
+        },
+        {
+          "nombre": "descripcion",
+          "definicion": "varchar(2048) DEFAULT NULL"
+        },
+        {
+          "nombre": "presentacion",
+          "definicion": "varchar(100) DEFAULT NULL"
+        },
+        {
+          "nombre": "tipo",
+          "definicion": "enum('PT','SE','MP','CP','BU','S','C','E','X') DEFAULT NULL"
+        },
+        {
+          "nombre": "grupo",
+          "definicion": "varchar(50) DEFAULT NULL"
+        },
+        {
+          "nombre": "subgrupo",
+          "definicion": "varchar(50) DEFAULT NULL"
+        },
+        {
+          "nombre": "familia",
+          "definicion": "varchar(20) DEFAULT NULL"
+        },
+        {
+          "nombre": "rubro",
+          "definicion": "varchar(30) DEFAULT NULL"
+        },
+        {
+          "nombre": "barcode",
+          "definicion": "varchar(128) DEFAULT NULL"
+        },
+        {
+          "nombre": "version",
+          "definicion": "varchar(5) DEFAULT NULL"
+        },
+        {
+          "nombre": "unidad",
+          "definicion": "varchar(5) DEFAULT NULL"
+        },
+        {
+          "nombre": "decimales",
+          "definicion": "int(1) DEFAULT NULL"
+        },
+        {
+          "nombre": "unidad_aux",
+          "definicion": "varchar(5) DEFAULT NULL"
+        },
+        {
+          "nombre": "decimales_aux",
+          "definicion": "int(1) DEFAULT NULL"
+        },
+        {
+          "nombre": "stock_minimo",
+          "definicion": "decimal(14,4) DEFAULT '0.0000'"
+        },
+        {
+          "nombre": "stock_maximo",
+          "definicion": "decimal(14,4) DEFAULT NULL"
+        },
+        {
+          "nombre": "punto_pedido",
+          "definicion": "decimal(14,4) DEFAULT NULL"
+        },
+        {
+          "nombre": "ingreso",
+          "definicion": "date DEFAULT NULL"
+        },
+        {
+          "nombre": "egreso",
+          "definicion": "date DEFAULT NULL"
+        },
+        {
+          "nombre": "peso",
+          "definicion": "decimal(9,4) DEFAULT NULL"
+        },
+        {
+          "nombre": "vencimiento",
+          "definicion": "int(11) DEFAULT NULL"
+        },
+        {
+          "nombre": "factor_conv",
+          "definicion": "decimal(16,8) DEFAULT NULL"
+        },
+        {
+          "nombre": "dividir_conv",
+          "definicion": "tinyint(1) DEFAULT '1'"
+        },
+        {
+          "nombre": "unidad_conv",
+          "definicion": "varchar(5) DEFAULT NULL"
+        },
+        {
+          "nombre": "decimales_conv",
+          "definicion": "int(1) DEFAULT NULL"
+        },
+        {
+          "nombre": "is_padre",
+          "definicion": "tinyint(1) DEFAULT '0'"
+        },
+        {
+          "nombre": "id_padre",
+          "definicion": "varchar(20) DEFAULT NULL"
+        },
+        {
+          "nombre": "comision",
+          "definicion": "decimal(6,3) DEFAULT NULL"
+        },
+        {
+          "nombre": "comision$",
+          "definicion": "decimal(10,2) DEFAULT NULL"
+        },
+        {
+          "nombre": "unidad_fex",
+          "definicion": "varchar(5) DEFAULT NULL"
+        },
+        {
+          "nombre": "item_matrix",
+          "definicion": "varchar(13) DEFAULT NULL"
+        },
+        {
+          "nombre": "unidad_matrix",
+          "definicion": "varchar(5) DEFAULT NULL"
+        },
+        {
+          "nombre": "foto",
+          "definicion": "blob"
+        },
+        {
+          "nombre": "notas",
+          "definicion": "text"
+        },
+        {
+          "nombre": "modulos",
+          "definicion": "char(3) DEFAULT NULL"
+        },
+        {
+          "nombre": "formulas",
+          "definicion": "varchar(20) DEFAULT NULL"
+        },
+        {
+          "nombre": "color",
+          "definicion": "varchar(11) DEFAULT NULL"
+        },
+        {
+          "nombre": "orden",
+          "definicion": "int(11) DEFAULT NULL"
+        },
+        {
+          "nombre": "visible",
+          "definicion": "bit(1) DEFAULT b'1'"
+        }
+      ],
+      "columnasLocales": [
+        {
+          "nombre": "id",
+          "tipo": "varchar(20)",
+          "nullable": "NO",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "id_auxiliar",
+          "tipo": "varchar(20)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "descripcion",
+          "tipo": "varchar(2048)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "presentacion",
+          "tipo": "varchar(100)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "tipo",
+          "tipo": "enum('PT','SE','MP','CP','BU','S','C','E','X')",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "grupo",
+          "tipo": "varchar(50)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "subgrupo",
+          "tipo": "varchar(50)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "familia",
+          "tipo": "varchar(20)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "rubro",
+          "tipo": "varchar(30)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "barcode",
+          "tipo": "varchar(128)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "version",
+          "tipo": "varchar(5)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "unidad",
+          "tipo": "varchar(5)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "decimales",
+          "tipo": "int",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "unidad_aux",
+          "tipo": "varchar(5)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "decimales_aux",
+          "tipo": "int",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "stock_minimo",
+          "tipo": "decimal(14,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "stock_maximo",
+          "tipo": "decimal(14,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "punto_pedido",
+          "tipo": "decimal(14,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "ingreso",
+          "tipo": "date",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "egreso",
+          "tipo": "date",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "peso",
+          "tipo": "decimal(9,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "vencimiento",
+          "tipo": "int",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "factor_conv",
+          "tipo": "decimal(16,8)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "dividir_conv",
+          "tipo": "tinyint(1)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "unidad_conv",
+          "tipo": "varchar(5)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "decimales_conv",
+          "tipo": "int",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "is_padre",
+          "tipo": "tinyint(1)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "id_padre",
+          "tipo": "varchar(20)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "comision",
+          "tipo": "decimal(6,3)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "comision$",
+          "tipo": "decimal(10,2)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "unidad_fex",
+          "tipo": "varchar(5)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "item_matrix",
+          "tipo": "varchar(13)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "unidad_matrix",
+          "tipo": "varchar(5)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "foto",
+          "tipo": "blob",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "notas",
+          "tipo": "text",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "modulos",
+          "tipo": "char(3)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "formulas",
+          "tipo": "varchar(20)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "color",
+          "tipo": "varchar(11)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "orden",
+          "tipo": "int",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "visible",
+          "tipo": "bit(1)",
+          "nullable": "YES",
+          "collation": null
+        }
+      ],
+      "faltanLocales": [],
+      "adicionalesLocales": []
+    },
+    {
+      "nombre": "stk_precio",
+      "filasDump": 1377,
+      "filasLocales": 4466,
+      "engineDump": "InnoDB DEFAULT CHARSET=latin1",
+      "columnasDump": [
+        {
+          "nombre": "lista",
+          "definicion": "varchar(20) NOT NULL DEFAULT ''"
+        },
+        {
+          "nombre": "item",
+          "definicion": "varchar(20) NOT NULL DEFAULT ''"
+        },
+        {
+          "nombre": "precio",
+          "definicion": "decimal(14,4) DEFAULT '0.0000'"
+        },
+        {
+          "nombre": "ganancia",
+          "definicion": "decimal(6,2) DEFAULT NULL"
+        },
+        {
+          "nombre": "utilidad",
+          "definicion": "decimal(6,2) DEFAULT NULL"
+        },
+        {
+          "nombre": "preciovta",
+          "definicion": "decimal(14,4) DEFAULT NULL"
+        },
+        {
+          "nombre": "alicuota",
+          "definicion": "decimal(5,2) DEFAULT NULL"
+        },
+        {
+          "nombre": "ivainc",
+          "definicion": "tinyint(1) DEFAULT NULL"
+        },
+        {
+          "nombre": "iibb",
+          "definicion": "decimal(5,2) DEFAULT NULL"
+        },
+        {
+          "nombre": "iibbinc",
+          "definicion": "tinyint(1) DEFAULT NULL"
+        },
+        {
+          "nombre": "precio_costo",
+          "definicion": "decimal(14,4) DEFAULT NULL"
+        },
+        {
+          "nombre": "precio_venta",
+          "definicion": "decimal(14,4) DEFAULT NULL"
+        },
+        {
+          "nombre": "impuestos",
+          "definicion": "decimal(5,2) DEFAULT NULL"
+        },
+        {
+          "nombre": "impuestos$",
+          "definicion": "decimal(12,4) DEFAULT NULL"
+        },
+        {
+          "nombre": "cargos",
+          "definicion": "decimal(5,2) DEFAULT NULL"
+        },
+        {
+          "nombre": "cargos$",
+          "definicion": "decimal(12,4) DEFAULT NULL"
+        },
+        {
+          "nombre": "ivavta",
+          "definicion": "tinyint(1) DEFAULT NULL"
+        },
+        {
+          "nombre": "moneda",
+          "definicion": "varchar(5) DEFAULT NULL"
+        },
+        {
+          "nombre": "fecha",
+          "definicion": "date DEFAULT NULL"
+        }
+      ],
+      "columnasLocales": [
+        {
+          "nombre": "lista",
+          "tipo": "varchar(20)",
+          "nullable": "NO",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "item",
+          "tipo": "varchar(20)",
+          "nullable": "NO",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "precio",
+          "tipo": "decimal(14,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "ganancia",
+          "tipo": "decimal(6,2)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "utilidad",
+          "tipo": "decimal(6,2)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "preciovta",
+          "tipo": "decimal(14,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "alicuota",
+          "tipo": "decimal(5,2)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "ivainc",
+          "tipo": "tinyint(1)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "iibb",
+          "tipo": "decimal(5,2)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "iibbinc",
+          "tipo": "tinyint(1)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "precio_costo",
+          "tipo": "decimal(14,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "precio_venta",
+          "tipo": "decimal(14,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "impuestos",
+          "tipo": "decimal(5,2)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "impuestos$",
+          "tipo": "decimal(12,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "cargos",
+          "tipo": "decimal(5,2)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "cargos$",
+          "tipo": "decimal(12,4)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "ivavta",
+          "tipo": "tinyint(1)",
+          "nullable": "YES",
+          "collation": null
+        },
+        {
+          "nombre": "moneda",
+          "tipo": "varchar(5)",
+          "nullable": "YES",
+          "collation": "latin1_swedish_ci"
+        },
+        {
+          "nombre": "fecha",
+          "tipo": "date",
+          "nullable": "YES",
+          "collation": null
+        }
+      ],
+      "faltanLocales": [],
+      "adicionalesLocales": []
+    }
+  ],
+  "bases": [
+    {
+      "db": "wetech-nac-v3",
+      "hostname": "hachelon",
+      "uuid": "915c0e5e-6709-11f0-9792-bcfce7505c0e",
+      "version": "8.0.43",
+      "socket": "127.0.0.1:3306"
+    },
+    {
+      "db": "we_tech_back_v2",
+      "hostname": "hachelon",
+      "uuid": "915c0e5e-6709-11f0-9792-bcfce7505c0e",
+      "version": "8.0.43",
+      "socket": "127.0.0.1:3306"
+    }
+  ],
+  "reserva27": {
+    "pedido": [
+      {
+        "id": 2277,
+        "external_id": "test-dc20a9aeee464652a807c419aa3d9038",
+        "estado": "PENDIENTE",
+        "metodo_pago": "transfer",
+        "erp_camino": "WG",
+        "total": null,
+        "totalCentavos": "99900"
+      }
+    ],
+    "intento": [
+      {
+        "id": "22635f65-3679-4159-9bc7-f9306d5be054",
+        "external_id": "test-dc20a9aeee464652a807c419aa3d9038",
+        "pedido_id": 2277,
+        "estado": "VENCIDO",
+        "totalCentavos": "99900",
+        "creadoMs": "1798344836972",
+        "actualizadoMs": "1798466606981",
+        "confirmada": null
+      }
+    ],
+    "pagos": 0,
+    "outbox": 0
+  },
+  "privado": {
+    "operacion": "1d606fab-5694-4891-a30d-c114315aa5b5",
+    "externalId": "test-dc20a9aeee464652a807c419aa3d9038",
+    "creadaMs": 1798344825203,
+    "huellaClave": "08ec8aef92ddd03cc4e990372ddd651b18c41d453448e53e20e3fe05dc469d66",
+    "productos": [
+      {
+        "sku": "INS-BOMB-NEGR",
+        "descripcion": "Bombilla para mate | Negro",
+        "cantidad": 1,
+        "subtotalCentavos": "99900"
+      }
+    ],
+    "totalCentavos": "99900",
+    "observaciones": [
+      {
+        "at": 1798344844024,
+        "data": {
+          "http": 200,
+          "pedidoWG": 1,
+          "estado": "reservado",
+          "saldo": "999.00",
+          "reservaVence": "2026-12-27 01:34:02"
+        }
+      },
+      {
+        "at": 1798344860215,
+        "data": {
+          "http": 200,
+          "pedidoWG": 1,
+          "estado": "reservado",
+          "saldo": "999.00",
+          "reservaVence": "2026-12-27 01:34:02"
+        }
+      }
+    ],
+    "inicio": 1798344836089,
+    "post": 1798344842751
+  },
+  "clientesLocalesSoloCantidad": 3333,
+  "restricciones": [
+    {
+      "tabla": "checkout_wg_intento",
+      "nombre": "PRIMARY",
+      "tipo": "PRIMARY KEY",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_intento",
+      "nombre": "uq_checkout_wg_clave",
+      "tipo": "UNIQUE",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_intento",
+      "nombre": "uq_checkout_wg_external",
+      "tipo": "UNIQUE",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_intento",
+      "nombre": "uq_checkout_wg_pedido",
+      "tipo": "UNIQUE",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_intento",
+      "nombre": "fk_checkout_wg_pedido",
+      "tipo": "FOREIGN KEY",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_intento",
+      "nombre": "ck_checkout_wg_estado",
+      "tipo": "CHECK",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_intento",
+      "nombre": "ck_checkout_wg_importe",
+      "tipo": "CHECK",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_intento",
+      "nombre": "ck_checkout_wg_test",
+      "tipo": "CHECK",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "PRIMARY",
+      "tipo": "PRIMARY KEY",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "uq_checkout_pago_operacion",
+      "tipo": "UNIQUE",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "uq_checkout_pago_outbox",
+      "tipo": "UNIQUE",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "uq_checkout_pago_referencia",
+      "tipo": "UNIQUE",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "fk_checkout_pago_conflicto",
+      "tipo": "FOREIGN KEY",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "fk_checkout_pago_intento",
+      "tipo": "FOREIGN KEY",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "fk_checkout_pago_outbox",
+      "tipo": "FOREIGN KEY",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "fk_checkout_pago_pedido",
+      "tipo": "FOREIGN KEY",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "ck_checkout_pago_conflicto",
+      "tipo": "CHECK",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "ck_checkout_pago_estado",
+      "tipo": "CHECK",
+      "activa": "YES"
+    },
+    {
+      "tabla": "checkout_wg_pago",
+      "nombre": "ck_checkout_pago_importe",
+      "tipo": "CHECK",
+      "activa": "YES"
+    },
+    {
+      "tabla": "erp_outbox",
+      "nombre": "PRIMARY",
+      "tipo": "PRIMARY KEY",
+      "activa": "YES"
+    },
+    {
+      "tabla": "erp_outbox",
+      "nombre": "uq_erp_outbox_clave",
+      "tipo": "UNIQUE",
+      "activa": "YES"
+    },
+    {
+      "tabla": "erp_outbox",
+      "nombre": "uq_erp_outbox_pago",
+      "tipo": "UNIQUE",
+      "activa": "YES"
+    },
+    {
+      "tabla": "pedido",
+      "nombre": "PRIMARY",
+      "tipo": "PRIMARY KEY",
+      "activa": "YES"
+    },
+    {
+      "tabla": "pedido",
+      "nombre": "fk_pedido_delivery_config",
+      "tipo": "FOREIGN KEY",
+      "activa": "YES"
+    },
+    {
+      "tabla": "pedido",
+      "nombre": "ck_pedido_importe_por_camino",
+      "tipo": "CHECK",
+      "activa": "YES"
+    }
+  ],
+  "manifiesto": [
+    {
+      "repo": "backend",
+      "archivo": "src/app.module.ts",
+      "sha256": "3a141217b656388c53bd3e07daf4d01f92ce7fce0a32dd649f7d11ce320de1e0"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/common/origenes-permitidos.ts",
+      "sha256": "e5e8282f8b51763e4058e35c64a78e3a6683a576e4796a4438e000d73bc140fe"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg-v3/checkout-wg-v3.service.spec.ts",
+      "sha256": "08cc9338343a27c36ad39a51a49bfc00324772ff8b7a0cd0055fc9a30a78d622"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg-v3/checkout-wg-v3.service.ts",
+      "sha256": "43c40dacdc05c6997451564c9f9ae724b2fdf0a7c17e81e6db1fc73010aeab4a"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg-v3/checkout-wg-v3.types.ts",
+      "sha256": "17bd778ec034668dc051c381072931268eee4c2b0b7949b6f64d29a15406f054"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/arranque-laboratorio.spec.ts",
+      "sha256": "45bf88d5b490f650c8a3ed74eeb7d2b188bbcd7711825f86d02579630b1fd241"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/checkout-wg-financiero.entity.ts",
+      "sha256": "07a96c00f84e3eb78ac2a17957a67527b72f6b7e11d96208ee20143795d9e614"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/checkout-wg-financiero.service.ts",
+      "sha256": "48bb46c5dcffdafd8b4fc97eca2a7b5df0a1429b88899fda71517f491340ab3e"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/checkout-wg-http.module.ts",
+      "sha256": "8e6cf700891c0afac041fdfc413161bf9aa62abed85e786dafc04f62dde406b4"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/checkout-wg-reserva.service.ts",
+      "sha256": "a07ef4a2a99338821cb9705fb7cef9126173323634f29f97fef5f6419a0f143c"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/checkout-wg-reserva.spec.ts",
+      "sha256": "9f0e195c4d28ac417693137f9c199b0b0e75b1471a782ab66584b30aa0961e43"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/checkout-wg.presupuesto.ts",
+      "sha256": "efd06361f4803642166bc1c2c971807228806f5e699178766f9ed32fa79bccb1"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/checkout-wg.types.ts",
+      "sha256": "1e68d3aface19eab30a6d51263425215020ed669641b9bed54564fa5a81df511"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/cobro-financiero-wg-prueba.adapter.ts",
+      "sha256": "e171e76ecf16c5dd37b13a25d0d4ecca98b8bbd523b8f51cddda479f56d801db"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/ensayo/flujo-v4.ts",
+      "sha256": "5e10368fdb84727b5272aeedc512b6109d884c24f1b16f219e26364f1d60b6c3"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/reserva-wg-http.adapter.ts",
+      "sha256": "06838456846d1875cdeb4892b1a9c395899642ba8ec7769bb0e27cacd21e15c5"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/erp.config.ts",
+      "sha256": "7482db013826493840f2e4ecfb8f5773195ed668360e3e716d1c34bbe7a2bb52"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/outbox/erp-outbox.entity.ts",
+      "sha256": "3ac0daf5f8223029037616629a61233738ca67fa173e903f3b7fdbcbf87abaa4"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/wg/wg-api.client.ts",
+      "sha256": "c4cf197c80d87f197d0c575e57c3490f345f89f3c53a06d0a5cd00c8a31899ef"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/main.ts",
+      "sha256": "94198aa34b13a5b7b360428c0003d068de3cab7f93f928a5daebe416a1809db0"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/maps/maps.module.ts",
+      "sha256": "e11b73ada4f08fa8b116ae777a0ef4a33399e4ed9f016a91825a3bb386a94593"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/vta_cliente/vta_cliente.consulta.spec.ts",
+      "sha256": "3f586d35b307debca1861b7a8ee409d321212d67233d87c1c7917b65633d9364"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/vta_cliente/vta_cliente.service.ts",
+      "sha256": "a410bfeb4a79b5db783c555ce94b261eb89c3b3dc457d79a263e6546df9678b3"
+    },
+    {
+      "repo": "backend",
+      "archivo": "scripts/wg-ensayo-local/verificar-tunel.ts",
+      "sha256": "07fa63b130cdf9a1cb4d14849f059b48d95d2126212bcaacbae216d1731856ed"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/common/wg-local-http.ts",
+      "sha256": "1dba09e9a10444e7801cebd3ea2dae05d47b4ecba6dbc582693e4d45fb207ca3"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/common/wg-local-startup.spec.ts",
+      "sha256": "faf00897e9445aa3aad23884805230d2260c4f96b577a61f6c145719c89e036d"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg-v3/precio-venta-wg.spec.ts",
+      "sha256": "1f3b6f1b557168e38b2cd7d0da30b4e1d5736328e7e4bb99a7241d139619621b"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg-v3/precio-venta-wg.ts",
+      "sha256": "c410657d8df70290672d9af366e043eb99185429759a18096f7cf883aa4510d1"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/cliente-checkout-wg.port.ts",
+      "sha256": "26dfaa8daadceb14967104aed727d10c2a110a474363f1fc4f6dc3d6438a5a67"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/cliente-checkout-wg.spec.ts",
+      "sha256": "6d29d289c290b2552a8009eec19192d29c41cbd2754bb3fed88ae4b60d97c029"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/cliente-checkout-wg.ts",
+      "sha256": "5b80d6ac67e3907ec3ed1d3742c1fed8e3a159ff38caf7bbaa18dd6dd926d3d8"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/cobro-transferencia-lab.port.ts",
+      "sha256": "e99b5e1e0b2117790a4d2407f472510ad2bbe5cff2fcbf9deb32d96ac7b4fd4b"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/ensayo/back-financiero-memoria.ts",
+      "sha256": "231eff27c3c20c2c355c1e046719bb7c3e123d17c15abd0dd4a0d48d885d790e"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/financiero-laboratorio.spec.ts",
+      "sha256": "3ecfce0606e0b31101a47f1fd48b90053a4c602dbdf084c3ee0e9c7218a114a5"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/laboratorio-wg.guard.ts",
+      "sha256": "e9a0eadce9f197a9ae63c1cb09bf851ed9f697a69f4629f8ad27f096745bb138"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/reserva-cancelada-wg.service.ts",
+      "sha256": "e82ce7a5385d1ef7857581ec4dbd1767c7de9db3f56aa909763eb8dcbeecaeb3"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/sandbox/sandbox.gate.ts",
+      "sha256": "efd148717d6f1a9210390be692271e1486b9ab349654927ee7e879b4e4c98762"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/sandbox/sandbox.module.ts",
+      "sha256": "b90251a7ddef497132fbf78f154dc9b35fdde73dd596477c98ede43928f00951"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/sandbox/sandbox.service.ts",
+      "sha256": "a7b82f8ae4f1deb70f9524123fe848433e8d37d81f4ea0cdd6e399abe158b85c"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/sandbox/sandbox.spec.ts",
+      "sha256": "fe6d2799e930839074e03bad8dba6d27e6fe1b9f21b21e230cf44123a39839b5"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/sandbox/sandbox.store.ts",
+      "sha256": "d7a435a986fe744801b3ba601db07d0992791d25a68c370a1edd12f1f2c40939"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/checkout-wg/transferencia-lab.service.ts",
+      "sha256": "6315b823cf1b93bee18e814c98d51a9606026f5a8a843f83aa5ca333ea32283e"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/wg/wg-sandbox-policy.ts",
+      "sha256": "ef5c908771f991ada06277e3a15a708c109f55430aed8c8214862145b7baad1e"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/wg/wg-ssh-tunnel.spec.ts",
+      "sha256": "d55da1a9ab39f8b780fbe080ee9faa522a1eef4c9584f7318d8d0190bec1ce40"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/wg/wg-ssh-tunnel.ts",
+      "sha256": "3d04ea8c686e176ecdfb9767c6fa9cf94aed364de36ae8a22b6ac7eaa3746fb6"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/wg/wg-tunnel-lab.spec.ts",
+      "sha256": "6b9ed5a09d945f5ee58ae462f3ae458a89016d5ca16d871023f2136f3505c797"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/wg/wg-tunnel-lab.ts",
+      "sha256": "82a61de1ae804ce803a4fc4398fc02d559c42d647b58f9d956c0f0dcf705ed35"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/erp/wg/wg-tunnel-preflight.ts",
+      "sha256": "939e896ab863ba301de1be914912934d33e5bf9030552d75762dd75aba64dae5"
+    },
+    {
+      "repo": "backend",
+      "archivo": "src/pedido/pedido-nave-corte-audit.spec.ts",
+      "sha256": "5cb9db9bdc216f3c783f7355173470d1b8a30756a033fb090217263d2352d458"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/App.tsx",
+      "sha256": "6922a24f818686d747905e4284153fe4341bf804cd8bc80ffce21b7caaa00d93"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/components/checkout/WgQuoteReview.tsx",
+      "sha256": "6ea8ec89cdae2b2baece9516543345dafff6888112c86b55a129a0d2d168a524"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/components/checkout/WgReservationPanel.tsx",
+      "sha256": "99a20a30de54f90bc74949fbd4021756abf7f32150624a2f26fe5667acaf07db"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/components/products/ProductCard.tsx",
+      "sha256": "621eef868e7a22a327663c0b6df07361413dfe893b056b973fa891d510a0ee79"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/pages/ProductPage.tsx",
+      "sha256": "fb922fb64485bd4352ef4a96806cc6059bcc133d3a29dbd6e3312d657e084975"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/pages/WgCheckoutTrial.tsx",
+      "sha256": "0b545d8cc5cff5e080048622b6dce1aa0ef2c8f8a1e70abae11b7c9f15b04bd9"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/services/wgReservation.ts",
+      "sha256": "95d4d599c8e389bcacad2c4500e55b88ed0ccb2a993e785fefa655eba32e242e"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/services/wgReservationMock.ts",
+      "sha256": "2669d66a1616ca337a9e3e19ee916e11fc363ee1ca3250297f41c9c9539381af"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/utils/wgCatalog.ts",
+      "sha256": "3e42d49b029ac7d5322420280c9fee14539228fe82c2cfb53c9152d0aa459605"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/utils/wgQuote.ts",
+      "sha256": "c4da3a084eae309d8b5a1f6a1fd34c79f8eae55b478b0fcf9c52ed7f679149da"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/utils/wgReservation.ts",
+      "sha256": "b236df081b55e6f6477e19a143c12821cf598c24e5750e52f51378ec59d2abcd"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/clienteLookup.test.cjs",
+      "sha256": "78efe8f719db63fc012963a8f7e988f66e328fdce269c865bd713e39b22fc45a"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgQuote.test.cjs",
+      "sha256": "d87ef6737e78d1ec6e116c6ed1359d110cf14c4d700db65419aab2be6cc4f464"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgReservation.test.cjs",
+      "sha256": "87c24f705ed485be7c4c103de8baddc9dfee2b6dc2af296e8838cbc6af55a4b9"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgReservationUi.test.cjs",
+      "sha256": "326c1676913459778e05e87eec499bf202413dbc44d85509673db46a94096a6f"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgTrialBuild.test.cjs",
+      "sha256": "18e868acf45c195971626f33aa7a9801561cb3692b3bc23d7e7dddada889732f"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-auditar-precios.cjs",
+      "sha256": "b603af552d22d0b714e261d54e2ad5a584106b871d75b400dd3e47466e126c5b"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-catalog-read-check.cjs",
+      "sha256": "f07718a92e407d58005e5329aee04d637d9befc97a7ed32029f1e607df7cccce"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-clientes-backend/cliente-checkout-wg.port.ts",
+      "sha256": "26dfaa8daadceb14967104aed727d10c2a110a474363f1fc4f6dc3d6438a5a67"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-clientes-backend/cliente-checkout-wg.spec.ts",
+      "sha256": "6d29d289c290b2552a8009eec19192d29c41cbd2754bb3fed88ae4b60d97c029"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-clientes-backend/cliente-checkout-wg.ts",
+      "sha256": "5b80d6ac67e3907ec3ed1d3742c1fed8e3a159ff38caf7bbaa18dd6dd926d3d8"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-compra-integral-lab.cjs",
+      "sha256": "a4ef83d4f5625b36cc53c205d11168bd5e4439df9109ecd105dc803ce9b176cf"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-corte-audit-read.cjs",
+      "sha256": "94493e0f463f45cedbdbfc7d158f04be869c30d5a65075d1a79143f383eb71f7"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-corte-backend-tests/pedido-nave-corte-audit.spec.ts",
+      "sha256": "5cb9db9bdc216f3c783f7355173470d1b8a30756a033fb090217263d2352d458"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-corte-install-tests.cjs",
+      "sha256": "7cdc92330aeb87d414a4dc84bcdf3c69462c54341c7a8a7ad7752c4cb57dfeee"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-corte-local-fixes.cjs",
+      "sha256": "32bad79828dba7839eb7acf1959bbd3f831b225b2135c23ae32e3b5fe328085a"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-corte-plan.cjs",
+      "sha256": "c0a260b853a2684232e7a5578f4ff995f5f8ccd44fecb596780583f4c9b6ecd0"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-financiero-backend/cobro-transferencia-lab.port.ts",
+      "sha256": "e99b5e1e0b2117790a4d2407f472510ad2bbe5cff2fcbf9deb32d96ac7b4fd4b"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-financiero-backend/financiero-laboratorio.spec.ts",
+      "sha256": "3692816eb8a107daf8430f018c5282d313a6a620bf084ee6c8c4c2801f43ebbb"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-financiero-backend/laboratorio-wg.guard.ts",
+      "sha256": "e9a0eadce9f197a9ae63c1cb09bf851ed9f697a69f4629f8ad27f096745bb138"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-financiero-backend/reserva-cancelada-wg.service.ts",
+      "sha256": "d29b140f4d01d272bb0280a6205eb57b253ec923af449459132084d98d859edf"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-financiero-backend/transferencia-lab.service.ts",
+      "sha256": "6315b823cf1b93bee18e814c98d51a9606026f5a8a843f83aa5ca333ea32283e"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-financiero-rollback.cjs",
+      "sha256": "239d5ed38a0aa9dd13bff1252fe73f653d6cf2ffeca061a1bef3412f62e1c1f6"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-integral-policy.cjs",
+      "sha256": "b704fc8b1f5ad8a873d3fd8e499d58f132ee00fcca5c9f25e1ab18760cc0f31b"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-integral-preflight.cjs",
+      "sha256": "3a702f43a1f4aa03c38565e5c3ded448ad1e86bb16309dad01a4432d3464ea5e"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-lab-preflight.mjs",
+      "sha256": "1f41b8ee89ea8139f12d4579110cc8ef459e97804e4987ad2c1c22461d467802"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-local-browser-check.cjs",
+      "sha256": "5cc136aeae2149c334cce309349b2c38729681504cf7a23b261652a684c2170b"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-local.cjs",
+      "sha256": "1421c5b7e6a22084538bc6bea1a17675fd942e6aa44cb53620259a0f003c5d87"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-mysql-local.mjs",
+      "sha256": "3dd4bccc9005646132833837362a5f92ce5b0a2106ae2ff8c8fe38908c197e7a"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-mysql-restore-check.mjs",
+      "sha256": "5c166e4be9ec4e52e713da8593ddcf51cfc32129f15de743b59a330172e234f5"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-observar-reserva48.cjs",
+      "sha256": "0b68c512eca4838518048a0a7f2f0d1fc8afbb3f321ff37af66c5db419e99bd8"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-precios/aplicar.mjs",
+      "sha256": "4e9b23820108407b435d985d9757156f71f2bccd5e60a63eacd58001d4e34626"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-precios/precio-venta-wg.spec.ts",
+      "sha256": "1f3b6f1b557168e38b2cd7d0da30b4e1d5736328e7e4bb99a7241d139619621b"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-precios/precio-venta-wg.ts",
+      "sha256": "c410657d8df70290672d9af366e043eb99185429759a18096f7cf883aa4510d1"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-preparar-transferencia-cuit.cjs",
+      "sha256": "7a6a728cd24bec902086c21de240f0b0f1167dc88b3637be688415d7df730a78"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-recuperar-pedido34.cjs",
+      "sha256": "1ffbbd7d123778c285b008ecabbfb060be7c011081e7fde33fa0a0537da8a8cf"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-reserva-backend/ajustar-tipos.mjs",
+      "sha256": "41d7f322248bd423639476bd5390fb43ece0d8a506e2bbd71366dc88c090b7a1"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-reserva-backend/aplicar-codigo.mjs",
+      "sha256": "11dfd09b9c543f5560d7529709a573bf874ed042a7f2b3b1efbe422ee238fee7"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-reserva-backend/wg-tunnel-lab.spec.ts",
+      "sha256": "c4b831a0560d5c0c5531b276773aa159621018a3f1e44a6f593d030d539090e8"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-reserva-backend/wg-tunnel-lab.ts",
+      "sha256": "b4b5799494b04ba050badee480984cd8429d049a66d19d0d19d6d1014aa8d8df"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-reserva-http-audit.cjs",
+      "sha256": "efa02a2971801199a19723e37cb61d12accea4ff6bc4ff00aa26685118763bec"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-reserva-local.cjs",
+      "sha256": "d3932567f49562f6e50864e3d1caa5bdacc802e3366f0ad6f69cfd150a04123b"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-reserva-policy.cjs",
+      "sha256": "6d2c04b6549a36af313fecdab8128aad71db7269ea62e61c445fc7c54c149dfb"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-reserva-preflight-final.cjs",
+      "sha256": "81eadbba7d4ccfc5100f5853c9aae4ba217f9e5fb6d66e0017fb5d3c86664022"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-sandbox-backend/sandbox.gate.ts",
+      "sha256": "efd148717d6f1a9210390be692271e1486b9ab349654927ee7e879b4e4c98762"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-sandbox-backend/sandbox.module.ts",
+      "sha256": "b90251a7ddef497132fbf78f154dc9b35fdde73dd596477c98ede43928f00951"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-sandbox-backend/sandbox.service.ts",
+      "sha256": "a7b82f8ae4f1deb70f9524123fe848433e8d37d81f4ea0cdd6e399abe158b85c"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-sandbox-backend/sandbox.spec.ts",
+      "sha256": "fe6d2799e930839074e03bad8dba6d27e6fe1b9f21b21e230cf44123a39839b5"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-sandbox-backend/sandbox.store.ts",
+      "sha256": "d7a435a986fe744801b3ba601db07d0992791d25a68c370a1edd12f1f2c40939"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-sandbox-backend/wg-sandbox-policy.ts",
+      "sha256": "ef5c908771f991ada06277e3a15a708c109f55430aed8c8214862145b7baad1e"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-transferencia-cuit.cjs",
+      "sha256": "6c011bbb3570c10c9c79c74e445462c24b9549d227c827dd0efd7ef3a826172d"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-transferencia-http-audit.cjs",
+      "sha256": "91966c694a5899c3babf4a217a7e72cb04948c918876a4e7db58ed5d92b998c1"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-transferencia-lab-policy.cjs",
+      "sha256": "e23a8695cd282c36a24ff5a6fcac5a6dbfe6a51abd2d3c8d9e35ebef74b34ec5"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "scripts/wg-validar-precios-vivos.cjs",
+      "sha256": "c22effbd0946f03fb06225f3bab333626291d709ee7e55b049739351a9b3de4e"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/components/products/WgCatalogPurchaseAction.tsx",
+      "sha256": "fdcf4b552162b82f6b886d48e4aab79a98386da7dd2df8326e9162a552471ea4"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/pages/WgSandboxCheckout.tsx",
+      "sha256": "5c20751661d8c226fad4ac0c311548af6872bf85cd793d1fd40da59886c1f01b"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/services/wgSandbox.ts",
+      "sha256": "bc85111656290097bf9266f84cdc1cbfc3556e16ab1b954256cd29b2689cb384"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "src/utils/wgSandboxBasket.ts",
+      "sha256": "edc2de942cf7376984361b2af248f6463b6e38f22db7156e2ad35cfd6926377b"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgControlledReservation.test.cjs",
+      "sha256": "a90a2b18f5058e1192ffd7c226e43dcc0abd1c153f0abefedf4f0b9a23ac27b4"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgCutoverPlan.test.cjs",
+      "sha256": "41ae0b12b29af8396599bf80e0e5ea19b65566a297d81dd457f32f13fc61c511"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgExistingCustomer.test.cjs",
+      "sha256": "1aea8a14d4d32b6e1335da9dd2594a3f315b5ef2ec21f84920de6a5e0a685481"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgIntegralExecutor.test.cjs",
+      "sha256": "30ffeef7a5cc35fa39f882ac166cbc1c754dbaf972e7cb823ac495c9ed68f5ea"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgLabSafety.test.cjs",
+      "sha256": "95e4d180bc42b031ce473c29c9387f68e04c6217411df24734bf52573a5f0bf9"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgLocalStartup.test.cjs",
+      "sha256": "3df6d6ce67bd14e622579786737ae7bd8cef2662b1714fe31358f15f4a07c0a6"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgMysqlLocal.test.cjs",
+      "sha256": "94fc6195e52544e758ba41c02f23d3ea2c2b48f2719a19ed4087048a8ad9f7bd"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgPriceInclusion.test.cjs",
+      "sha256": "f666dfd905f1cdea11281e724752b693ed254953f15f45c2d1d749a36423b1a2"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgProductPresentation.test.cjs",
+      "sha256": "4ddd17e747dbd3c4fcb374552fc8ea12749e551afdc7afc2314bc4ea9dfcc4e5"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgSandbox.test.cjs",
+      "sha256": "d36e42d89ced676055087df9870d0b55d50e14fecfa51880c8e6391803af9978"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgSandboxJourney.test.cjs",
+      "sha256": "61fc82db9678a35a2aa956bb05f53886b81e69f423191749621669320e449fa8"
+    },
+    {
+      "repo": "frontend",
+      "archivo": "tests/wgTransferLabPolicy.test.cjs",
+      "sha256": "33bd6ba1d75f414b8c12ea4b4ef3ec208ed4003f01668b06c34bd49d815173e1"
+    }
+  ]
+}

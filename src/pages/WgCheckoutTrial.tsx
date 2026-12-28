@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
+import WgSandboxCheckout from "./WgSandboxCheckout";
 import { WgQuoteReview } from "../components/checkout/WgQuoteReview";
 import { WgReservationPanel } from "../components/checkout/WgReservationPanel";
-import { createWgReservationApi } from "../services/wgReservation";
-import { requestWgQuote } from "../services/wgQuote";
 import {
   createWgReservationMock,
   resetWgReservationMock,
@@ -55,21 +54,24 @@ const parseProducts = (text: string) =>
  */
 export default function WgCheckoutTrial() {
   const [params] = useSearchParams();
-  const real = params.get("backend") === "real";
+  return params.get("backend") === "real" ? <WgSandboxCheckout /> : <WgCheckoutMockTrial />;
+}
+
+function WgCheckoutMockTrial() {
+  const [params] = useSearchParams();
+  const real = false;
   const requested = params.get("mock") as WgMockScenario | null;
   const scenario: WgMockScenario = requested && requested in WG_MOCK_SCENARIOS ? requested : "ok";
   const mode = real ? "real" : `mock-${scenario}`;
 
   const flow = useMemo(() => {
     const pendingStorage = namespaced(window.sessionStorage, `wg-ensayo:${mode}`);
-    const api = real
-      ? createWgReservationApi(import.meta.env.VITE_API_URL, requestWgQuote)
-      : createWgReservationMock(scenario, namespaced(window.sessionStorage, "wg-ensayo:mock-servidor"));
+    const api = createWgReservationMock(scenario, namespaced(window.sessionStorage, "wg-ensayo:mock-servidor"));
     return new WgCheckoutFlow(api, pendingStorage);
   }, [mode, real, scenario]);
   const state = useSyncExternalStore(flow.subscribe, flow.getState);
 
-  const [products, setProducts] = useState(real ? "" : "SKU-PRUEBA-1 2\nSKU-PRUEBA-2 1");
+  const [products, setProducts] = useState(real ? "INS-MATE-BLAN 1" : "SKU-PRUEBA-1 2\nSKU-PRUEBA-2 1");
   const [medio, setMedio] = useState<WgPaymentMethod>("transfer");
   const [factura, setFactura] = useState<WgInvoiceType>("B");
   const [documento, setDocumento] = useState(real ? "" : "20123456786");
@@ -92,6 +94,7 @@ export default function WgCheckoutTrial() {
 
   const request = useMemo<WgQuoteRequest | null>(() => {
     const productos = parseProducts(products);
+    if (real && (productos.length !== 1 || productos[0]?.cantidad !== 1 || shipping || cupon.trim())) return null;
     const numero = documento.replace(/\D/g, "");
     if (!productos.length || productos.some((p) => !p || p.cantidad < 1) || !numero) return null;
     const { calle, numero: altura, localidad, departamento, provincia, codigoPostal, latitud, longitud } = address.form;
@@ -114,14 +117,17 @@ export default function WgCheckoutTrial() {
           }
         : { modo: "pickup" },
     };
-  }, [products, documento, medio, factura, cupon, shipping, address]);
+  }, [products, documento, medio, factura, cupon, shipping, address, real]);
 
   const locked = state.pending !== null;
   const matches = locked || flow.quoteMatches(request);
   const quoteStatus =
     state.quote && state.quotedRequest ? wgQuoteStatus(state.quote, state.quotedRequest, request, now) : null;
   const isAccepted = !!request && currentAcceptedWgQuote(accepted, request, now) !== null;
-  const customerReady = !!(customer.razonSocial?.trim() || (customer.nombres?.trim() && customer.apellido?.trim()));
+  // La existencia se verifica en backend. Un CUIT puede enviarse sin ficha;
+  // un resultado incierto o cliente nuevo incompleto bloqueara V4.
+  const customerReady = !!request && (request.documento.tipo === "CUIT" ||
+    !!(customer.razonSocial?.trim() || (customer.nombres?.trim() && customer.apellido?.trim())));
 
   const quote = (event: FormEvent) => {
     event.preventDefault();
@@ -145,12 +151,7 @@ export default function WgCheckoutTrial() {
         data-testid="wg-modo"
         className={`my-3 rounded p-2 text-sm ${real ? "bg-red-50 text-red-900" : "bg-green-50 text-green-900"}`}
       >
-        {real ? (
-          <>
-            Backend REAL: <code>{String(import.meta.env.VITE_API_URL)}</code>. Confirmar puede crear una reserva en WG si
-            el backend tiene V4 habilitado. Usar solo contra un entorno descartable autorizado.
-          </>
-        ) : (
+
           <>
             Modo simulado (sin red): {WG_MOCK_SCENARIOS[scenario]}. Escenarios:{" "}
             {Object.keys(WG_MOCK_SCENARIOS).map((name) => (
@@ -167,7 +168,7 @@ export default function WgCheckoutTrial() {
               reiniciar simulación
             </button>
           </>
-        )}
+
       </div>
 
       <div className="grid gap-4 md:grid-cols-2">
@@ -176,9 +177,10 @@ export default function WgCheckoutTrial() {
             <label className="block">Productos (un renglón por SKU: <code>SKU cantidad</code>)
               <textarea name="productos" rows={3} className={inputClass} value={products} onChange={(e) => setProducts(e.target.value)} />
             </label>
+            <p className="text-sm text-gray-600">Si ya sos cliente, dejá los datos de la ficha vacíos: se verificará el CUIT en WG. Para un cliente nuevo, completá nombre y condición IVA.</p>
             <div className="grid grid-cols-2 gap-3">
               <label>Medio de pago
-                <select className={inputClass} value={medio} onChange={(e) => setMedio(e.target.value as WgPaymentMethod)}>
+                <select disabled={real} className={inputClass} value={medio} onChange={(e) => setMedio(e.target.value as WgPaymentMethod)}>
                   <option value="transfer">Transferencia</option><option value="online">Online (Nave en pausa)</option>
                 </select>
               </label>
@@ -191,11 +193,11 @@ export default function WgCheckoutTrial() {
                 <input className={inputClass} value={documento} onChange={(e) => setDocumento(e.target.value)} />
               </label>
               <label>Cupón
-                <input className={inputClass} value={cupon} onChange={(e) => setCupon(e.target.value)} />
+                <input disabled={real} className={inputClass} value={cupon} onChange={(e) => setCupon(e.target.value)} />
               </label>
             </div>
             <label className="flex items-center gap-2">
-              <input type="checkbox" checked={shipping} onChange={(e) => setShipping(e.target.checked)} /> Con envío
+              <input disabled={real} type="checkbox" checked={shipping} onChange={(e) => setShipping(e.target.checked)} /> Con envío
             </label>
             {shipping && (
               <div className="grid grid-cols-2 gap-3">
@@ -248,6 +250,7 @@ export default function WgCheckoutTrial() {
             />
           )}
           <WgReservationPanel
+            remoteReadOnly={real}
             state={state}
             now={now}
             accepted={isAccepted}

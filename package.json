@@ -6,6 +6,8 @@
   "packageManager": "pnpm@10.30.3",
   "scripts": {
     "dev": "vite",
+    "dev:wg": "node scripts/wg-local.cjs frontend",
+    "dev:wg:backend": "node scripts/wg-local.cjs backend",
     "start": "node scripts/serve-seo.mjs",
     "build": "vite build && node scripts/prerender-seo.mjs",
     "test": "node --test tests/*.test.cjs",

@@ -34,7 +34,7 @@ async function lookupCustomer(payload) {
   const ctx = { exports: {}, API_BASE_URL: 'https://api.example.invalid', fetch: async () => ({ ok: true,
     json: async () => payload }) };
   vm.runInNewContext(code, ctx);
-  return JSON.parse(JSON.stringify(await ctx.exports.fetchClienteByCuit('20432802281')));
+  return JSON.parse(JSON.stringify(await ctx.exports.fetchClienteByCuit('30000000007')));
 }
 
 const savedCustomer = {
@@ -43,6 +43,12 @@ const savedCustomer = {
   direccionSeparada: { calle: 'Av. Independencia', numero: '123', ciudad: 'Buenos Aires', codigoPostal: '1099' },
   direccionLink: { link: 'https://maps.google.com/?q=Av+Independencia+123', pin: { latitud: -32.99, longitud: -68.79 } },
 };
+
+test('proyeccion publica protegida no autocompleta nombre, domicilio tapado, observaciones o mapa', async () => {
+  const customer=await lookupCustomer({razonSocial:null,emailHint:'m***@g***.***',telefonoHint:'****1234',direccionHint:'***',observaciones:null,direccionSeparada:null,direccionLink:null});
+  assert.equal(customer.nombre,'');assert.equal(customer.observaciones,'');assert.equal(customer.direccionSeparada,null);assert.equal(customer.direccionLink,null);
+  assert.equal(customer.emailHint,'m***@g***.***');
+});
 
 test("lookup reads the nested address and location, excluding unrelated fields", async () => {
   const customer = await lookupCustomer({ ...savedCustomer, otroCampo: 'private' });
@@ -123,7 +129,7 @@ test("found customers advance once; incomplete, stale and editing forms stay ope
     const steps = [];
     const state = {
       isClienteLookupLoading: false, prefilledClienteNotice: "Cliente encontrado",
-      clienteLookupCuit: "20432802281", normalizedFormCuit: "20432802281",
+      clienteLookupCuit: "30000000007", normalizedFormCuit: "30000000007",
       clienteAutoAdvanceCuitRef: { current: null }, currentStep: 1,
       canEditSavedContacts: false, isPersonalDataComplete: true,
       hasOutOfStockItems: false, items: [{}],
@@ -154,7 +160,7 @@ test('lookup fills saved addresses and preserves manual edits and newer CUITs', 
     const pending = new Promise(resolve => { release = resolve; });
     let updates = 0;
     let prefilled;
-    const initial = { cuit: '20432802281', name: '', firstName: '', lastName: '',
+    const initial = { cuit: '30000000007', name: '', firstName: '', lastName: '',
       observaciones: scenario === 'manual' ? 'Nota manual' : '',
       street: '', number: '', city: '', postalCode: '', addressWithoutNumber: false, googleMapsUrl: '',
       billingStreet: 'manual billing' };

@@ -38,6 +38,7 @@ import { calculateCheckoutLinePricing } from "../utils/checkoutPricing";
 import { ColorSwatch } from "../components/products/ColorSwatch";
 import { ProductDescription } from "../components/products/ProductDescription";
 import { StockWaitRequestModal } from "../components/products/StockWaitRequestModal";
+import { WgCatalogPurchaseAction } from "../components/products/WgCatalogPurchaseAction";
 import { useSEO } from "../hooks/useSEO";
 import { buildProductSchema, DEFAULT_SITE_URL } from "../seo/productSchema.mjs";
 import { buildProductGroupSchema, findSeoCatalogProduct, getLinkedVariant } from "../seo/productVariants.mjs";
@@ -794,7 +795,7 @@ export function ProductPage() {
                   {justAdded ? "¡Agregado!" : "DEV: agregar sin stock"}
                 </button>
               )}
-              {canRequestStockNotice ? (
+              {product.wgCatalog ? <WgCatalogPurchaseAction product={product} quantity={quantity} itemId={product.itemId} /> : canRequestStockNotice ? (
                 <button
                   type="button"
                   onClick={() => setIsStockWaitOpen(true)}
@@ -822,7 +823,7 @@ export function ProductPage() {
                   ) : (
                     <>
                       <ShoppingCart className="h-5 w-5" />
-                      {product.wgCatalog ? "Producto en validacion" : isAddDisabled
+                      {isAddDisabled
                         ? hasStockInOtherColor
                           ? "Sin stock en este color"
                           : "Sin stock"

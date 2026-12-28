@@ -47,6 +47,7 @@ export function WgReservationPanel({
   onRefresh,
   onReconcile,
   onDiscard,
+  remoteReadOnly = false,
 }: {
   state: WgFlowState;
   now: Date;
@@ -58,8 +59,10 @@ export function WgReservationPanel({
   onRefresh: () => void;
   onReconcile: () => void;
   onDiscard: () => void;
+  remoteReadOnly?: boolean;
 }) {
   const { quote, pending, view, busy, error, totalMismatch } = state;
+  const priceReview = pending?.revisionPrecio === true;
   const shownQuote = pending?.quote ?? quote;
   const info = view ? WG_STATE_INFO[view.estado] : null;
   const confirmable = !!quote && quoteConfirmable(quote, now);
@@ -92,7 +95,7 @@ export function WgReservationPanel({
 
       {shownQuote && (
         <div className="rounded border border-gray-200 p-3">
-          <p className="text-xs uppercase text-gray-500">Importe a reservar</p>
+          <p className="text-xs uppercase text-gray-500">{priceReview ? "Importe histórico: requiere revisión" : "Importe a reservar"}</p>
           <p data-testid="wg-importe" className="text-2xl font-bold">
             {formatCentavos(shownQuote.totalCentavos)}
           </p>
@@ -109,17 +112,19 @@ export function WgReservationPanel({
             type="button"
             data-testid="wg-confirmar"
             className={`${button} bg-yellow-400`}
-            disabled={busy !== null || confirmBlock !== null}
+            disabled={remoteReadOnly || busy !== null || confirmBlock !== null}
             onClick={onConfirm}
           >
             {busy === "confirmando" ? "Confirmando…" : "Confirmar y reservar"}
           </button>
           {confirmBlock && <p className="mt-1 text-xs text-gray-600">{confirmBlock}</p>}
+          {remoteReadOnly && <p role="status">Reserva remota bloqueada: falta autorización expresa con SKU, precio, depósito e identidad verificados.</p>}
         </div>
       )}
 
       {pending && (
         <div className="space-y-2 rounded border border-gray-200 p-3">
+          {priceReview && <p role="alert">Presupuesto anterior a la corrección de IVA: solo consultar. Se conservan la clave y el intento para revisión manual.</p>}
           <p className="text-xs text-gray-600">
             Clave de idempotencia guardada: <code data-testid="wg-clave">{pending.key}</code>
           </p>
@@ -156,12 +161,12 @@ export function WgReservationPanel({
 
           <div className="flex flex-wrap gap-2">
             {(!pending.intentoId || info?.action === "reintentar") && (
-              <button type="button" data-testid="wg-reintentar" className={`${button} bg-yellow-400`} disabled={busy !== null} onClick={onRetry}>
+              <button type="button" data-testid="wg-reintentar" className={`${button} bg-yellow-400`} disabled={remoteReadOnly || priceReview || busy !== null} onClick={onRetry}>
                 Reintentar confirmación (misma clave)
               </button>
             )}
             {info?.action === "conciliar" && (
-              <button type="button" data-testid="wg-conciliar" className={`${button} bg-yellow-400`} disabled={busy !== null} onClick={onReconcile}>
+              <button type="button" data-testid="wg-conciliar" className={`${button} bg-yellow-400`} disabled={remoteReadOnly || priceReview || busy !== null} onClick={onReconcile}>
                 Conciliar reserva
               </button>
             )}
@@ -170,7 +175,7 @@ export function WgReservationPanel({
                 Consultar estado
               </button>
             )}
-            <button type="button" data-testid="wg-descartar" className={`${button} border border-gray-400`} disabled={busy !== null} onClick={onDiscard}>
+            <button type="button" data-testid="wg-descartar" className={`${button} border border-gray-400`} disabled={remoteReadOnly || priceReview || busy !== null} onClick={onDiscard}>
               {info?.final ? "Nuevo ensayo" : "Descartar localmente"}
             </button>
           </div>
@@ -181,6 +186,9 @@ export function WgReservationPanel({
       )}
 
       <div data-testid="wg-nave-bloqueado" className="rounded border border-dashed border-gray-300 p-3">
+        <p>Pago pendiente: {view?.estado === "RESERVADO" ? "reserva registrada; pago sin iniciar" : "requiere una reserva vigente"}.</p>
+        <p>Pago confirmado: sin evidencia autoritativa V5 disponible en este recorrido.</p>
+        <p>Revisión manual: {view?.estado === "REVISION" || totalMismatch ? "requerida; detener la operación" : "obligatoria ante diferencias o un resultado de pago ambiguo"}.</p>
         <button type="button" className={`${button} bg-gray-200 text-gray-600`} disabled aria-disabled="true">
           Pagar con Nave (bloqueado)
         </button>

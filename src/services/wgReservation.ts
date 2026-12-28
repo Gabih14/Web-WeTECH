@@ -14,6 +14,23 @@ import {
  */
 const INTENTOS = "/checkout-wg/v1/intentos";
 
+/** Auditoría real: permite cotizar/consultar, pero ninguna escritura V4. */
+export function createWgReservationReadOnlyApi(base: string, quote: WgReservationApi["quote"]): WgReservationApi {
+  const destination = new URL(base);
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(destination.hostname) ||
+      !['http:', 'https:'].includes(destination.protocol) || destination.username || destination.password ||
+      destination.search || destination.hash) {
+    throw new Error("El ensayo real exige un backend local de laboratorio");
+  }
+  const api = createWgReservationApi(base, quote);
+  const blocked = async (): Promise<WgReservationView> => {
+    throw Object.assign(new Error("Escritura remota bloqueada: falta autorización expresa de la reserva controlada."), {
+      status: 503, code: "RECORRIDO_WG_CERRADO",
+    });
+  };
+  return { quote, get: api.get, confirm: blocked, reconcile: blocked };
+}
+
 async function call(base: string, endpoint: string, init: RequestInit): Promise<WgReservationView> {
   let response: Response;
   try {

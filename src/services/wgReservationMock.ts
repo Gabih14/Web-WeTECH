@@ -54,6 +54,7 @@ export function mockQuote(request: WgQuoteRequest, now: Date, validityMs: number
     precioMinoristaOrigen: "1000.0000",
     cotizacionDolar: null,
     precioUnitarioPesos: "1000.0000",
+    ivaIncluidoOrigen: false,
     precioUnitarioFinalPesos: precio,
     alicuota: conIva ? "21.00" : "0.00",
     descuentoPorcentaje: "0.00",

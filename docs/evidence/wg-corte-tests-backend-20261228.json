@@ -1,0 +1,108 @@
+{
+  "fecha": "2026-12-28T15:28:12.312Z",
+  "success": true,
+  "numTotalTests": 615,
+  "numPassedTests": 615,
+  "numFailedTests": 0,
+  "numTotalTestSuites": 16,
+  "startTime": 1798471581646,
+  "nota": "Incluye caracterizaciones de vulnerabilidades ABIERTAS; no significa aprobacion productiva.",
+  "suites": [
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\pedido\\pedido.service.spec.ts",
+      "status": "passed",
+      "pruebas": 137,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\checkout-wg\\checkout-wg-financiero.service.spec.ts",
+      "status": "passed",
+      "pruebas": 76,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\checkout-wg\\checkout-wg-reserva.spec.ts",
+      "status": "passed",
+      "pruebas": 52,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\checkout-wg\\sandbox\\sandbox.spec.ts",
+      "status": "passed",
+      "pruebas": 20,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\wg\\wg-d2.mapper.spec.ts",
+      "status": "passed",
+      "pruebas": 105,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\checkout-wg-v3\\checkout-wg-v3.service.spec.ts",
+      "status": "passed",
+      "pruebas": 20,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\wg\\wg-http.spec.ts",
+      "status": "passed",
+      "pruebas": 33,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\checkout-wg\\nave-verificacion.service.spec.ts",
+      "status": "passed",
+      "pruebas": 26,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\wg\\wg-tunnel-lab.spec.ts",
+      "status": "passed",
+      "pruebas": 24,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\checkout-wg-v3\\precio-venta-wg.spec.ts",
+      "status": "passed",
+      "pruebas": 18,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\wg\\wg-ssh-tunnel.spec.ts",
+      "status": "passed",
+      "pruebas": 19,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\checkout-wg\\nave-consulta-cliente.spec.ts",
+      "status": "passed",
+      "pruebas": 22,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\erp\\checkout-wg\\financiero-laboratorio.spec.ts",
+      "status": "passed",
+      "pruebas": 21,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\pedido\\pedido-nave-corte-audit.spec.ts",
+      "status": "passed",
+      "pruebas": 7,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\vta_cliente\\vta_cliente.consulta.spec.ts",
+      "status": "passed",
+      "pruebas": 6,
+      "fallas": 0
+    },
+    {
+      "archivo": "C:\\Users\\gabit\\Desktop\\Proyectos\\WeTECH\\Back\\api-we-tech-v2\\src\\vta_cliente\\vta_cliente.service.spec.ts",
+      "status": "passed",
+      "pruebas": 29,
+      "fallas": 0
+    }
+  ]
+}

@@ -41,3 +41,13 @@ export function mapWgProducts(rows: WgProduct[], fallbackImage: string, wholesal
   });
 }
 export const isWgPreview = (product: Product): boolean => product.wgCatalog !== undefined;
+
+// Solo presentacion: no habilita el carrito NG ni sustituye la revalidacion V3.
+export function getWgAvailabilityLabel(product: Product): string | null {
+  if (!product.wgCatalog) return null;
+  if ((product.stock ?? 0) > 0) return 'En stock';
+  const variants = product.wgCatalog.variantes;
+  return variants.length > 0 && variants.every(v => v.disponibilidadConfirmada === true)
+    ? 'Sin stock'
+    : 'Disponibilidad no confirmada por WG';
+}

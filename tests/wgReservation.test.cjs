@@ -58,7 +58,7 @@ test("clave de idempotencia con el formato exigido por V4", () => {
   assert.throws(() => createIdempotencyKey(() => "no valida con espacios"));
 });
 
-test("el cuerpo V4 confirma exactamente lo cotizado y exige nombre o razon social", () => {
+test("el cuerpo V4 confirma lo cotizado, permite ficha vacia y rechaza nombre parcial", () => {
   const quote = mockQuote(request, T0, 30000);
   const body = buildWgIntentRequest(quote, { ...request, codigoCupon: " promo " }, { ...cliente, telefono: "  " });
   assert.equal(body.version, 2);
@@ -68,6 +68,7 @@ test("el cuerpo V4 confirma exactamente lo cotizado y exige nombre o razon socia
   assert.equal("telefono" in body.cliente, false);
   assert.equal(JSON.stringify(body).includes("totalCentavos"), false, "el navegador no envia importes");
   assert.throws(() => buildWgIntentRequest(quote, request, { nombres: "Solo nombre" }), /nombre/);
+  assert.deepEqual(buildWgIntentRequest(quote, request, {}).cliente, {});
   assert.doesNotThrow(() => buildWgIntentRequest(quote, request, { razonSocial: "WeTECH SRL" }));
 });
 

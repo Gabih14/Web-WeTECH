@@ -12,7 +12,7 @@ const quote = {
   emitidaEn: "2026-12-14T19:00:00.000Z", venceEn: "2026-12-14T19:01:00.000Z", compraHabilitada: false,
   lista: "MINORISTA", factura: "A", medio: "transfer", moneda: "PES",
   lineas: [{ sku: "SKU-1", descripcion: "Producto", cantidad: 2, monedaOrigen: "PES", precioMinoristaOrigen: "100.0000", cotizacionDolar: null,
-    precioUnitarioPesos: "100.0000", precioUnitarioFinalPesos: "121.00", alicuota: "21.00", descuentoPorcentaje: "15.00", descuentoOrigen: "producto",
+    precioUnitarioPesos: "100.0000", ivaIncluidoOrigen: false, precioUnitarioFinalPesos: "121.00", alicuota: "21.00", descuentoPorcentaje: "15.00", descuentoOrigen: "producto",
     pesoEstado: "DETERMINADO", pesoNetoUnitarioMiligramos: "1000000", subtotalCentavos: "20570" }],
   entrega: null, pesoTotalMiligramos: "2000000", pesoConocidoMiligramos: "2000000", envio: { tarifaBaseCentavos: "0", bonificacionCentavos: "0", costoCentavos: "0", costo: "0.00", gratuitoPorPeso: false },
   subtotalProductosCentavos: "20570", totalCentavos: "20570",

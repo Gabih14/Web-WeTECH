@@ -1,0 +1,15 @@
+{
+  "fecha": "2026-12-28",
+  "backend": { "suites": 16, "aprobadas": 615, "fallidas": 0, "caracterizacionesDeVulnerabilidadesAbiertas": 7 },
+  "frontendYPoliticas": { "aprobadas": 42, "fallidas": 0 },
+  "typescript": { "backendSinEmision": true, "frontendSinEmision": true },
+  "escriturasRemotas": 0,
+  "comprasYCobrosEjecutados": 0,
+  "importacionesYMigraciones": 0,
+  "consultasSql": "SELECT en las dos bases locales fisicamente verificadas; transacciones READ ONLY terminadas con ROLLBACK",
+  "pedido2277EIntentoSinModificar": true,
+  "restriccionesSqlSinModificar": true,
+  "webhookNgSinModificar": true,
+  "observacion": "Las pruebas de caracterizacion documentan fallos de seguridad existentes; no son aprobacion productiva. No hubo prueba integral remota ni verificacion visual nueva del navegador.",
+  "evaluacion": "NO-GO productivo"
+}

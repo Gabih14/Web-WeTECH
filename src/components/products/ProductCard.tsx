@@ -26,6 +26,8 @@ import { formatPrice } from "../../utils/money";
 import { calculateCheckoutLinePricing } from "../../utils/checkoutPricing";
 import { ColorSwatch } from "./ColorSwatch";
 import { StockWaitRequestModal } from "./StockWaitRequestModal";
+import { getWgAvailabilityLabel } from "../../utils/wgCatalog";
+import { WgCatalogPurchaseAction } from "./WgCatalogPurchaseAction";
 
 interface ProductCardProps {
   product: Product;
@@ -112,7 +114,7 @@ export function ProductCard({
   const stockStatus =
     availableStock === 0
       ? {
-          label: product.wgCatalog ? "Producto en validacion" : hasStockInOtherColor ? "Sin stock en este color" : "Sin stock",
+          label: getWgAvailabilityLabel(product) ?? (hasStockInOtherColor ? "Sin stock en este color" : "Sin stock"),
           color: "text-red-500",
         }
       : { label: "En stock", color: "text-emerald-600" };
@@ -460,7 +462,7 @@ export function ProductCard({
               {justAdded ? "¡Agregado!" : "DEV: agregar sin stock"}
             </button>
           )}
-          {canRequestStockNotice ? (
+          {product.wgCatalog ? <WgCatalogPurchaseAction product={product} quantity={quantity} itemId={product.itemId} /> : canRequestStockNotice ? (
             <button
               type="button"
               onClick={() => setIsStockWaitOpen(true)}
@@ -493,7 +495,7 @@ export function ProductCard({
                 Agregar
               </>
             ) : (
-              product.wgCatalog ? "Producto en validacion" : hasStockInOtherColor ? "Sin stock en este color" : "Sin stock"
+              hasStockInOtherColor ? "Sin stock en este color" : "Sin stock"
             )}
           </button>
           )}

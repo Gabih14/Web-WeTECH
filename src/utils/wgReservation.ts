@@ -101,12 +101,19 @@ export function buildWgIntentRequest(
   cliente: WgCustomer
 ): WgIntentRequest {
   if (!UUID.test(quote.cotizacionId)) throw new Error("Identificador de presupuesto invalido");
+  if (Object.keys(cliente).some((field) => ![
+    "razonSocial", "apellido", "nombres", "condicionIva", "email", "telefono",
+    "domicilio", "localidad", "provincia",
+  ].includes(field))) throw new Error("Campo de cliente no admitido");
   const clean: WgCustomer = {};
   for (const [field, value] of Object.entries(cliente) as [keyof WgCustomer, string | undefined][]) {
     const text = value?.replace(/[\r\n\t]+/g, " ").trim();
     if (text) Object.assign(clean, { [field]: text.slice(0, 200) });
   }
-  if (!clean.razonSocial && !(clean.apellido && clean.nombres)) {
+  // Sin nombre puede ser un cliente existente. Solo WG, consultado por el
+  // backend, decide si existe; ningun indicador del browser lo acredita.
+  if ((clean.razonSocial || clean.apellido || clean.nombres) &&
+      !clean.razonSocial && !(clean.apellido && clean.nombres)) {
     throw new Error("Falta el nombre y apellido o la razon social del cliente");
   }
   return {
@@ -136,6 +143,8 @@ export type WgPendingIntent = {
   savedAt: string;
   intentoId: string | null;
   lastView: WgReservationView | null;
+  /** Solo consulta: no reconstruir ni reenviar un presupuesto monetario antiguo. */
+  revisionPrecio?: true;
 };
 
 export function savePendingIntent(storage: WgStorage, pending: WgPendingIntent) {
@@ -160,7 +169,16 @@ export function loadPendingIntent(storage: WgStorage): WgPendingIntent | null {
     ) {
       throw new Error("invalido");
     }
-    assertWgQuote(value.quote);
+    try {
+      assertWgQuote(value.quote);
+    } catch (error) {
+      const historical = value.quote;
+      if (!historical || historical.moneda !== "PES" || !/^\d+$/.test(historical.totalCentavos) ||
+          !Array.isArray(historical.lineas) || !historical.lineas.length ||
+          !historical.lineas.some(line => line.ivaIncluidoOrigen === undefined)) throw error;
+      // Conservar referencia y clave de un intento recuperable, sin darle validez monetaria.
+      value.revisionPrecio = true;
+    }
     if (value.lastView) assertWgReservationView(value.lastView);
     return value;
   } catch {
@@ -251,6 +269,8 @@ const BY_CODE: Record<string, WgErrorKind> = {
   CLAVE_INTENTO_INVALIDA: "invalida",
   SOLICITUD_INTENTO_INVALIDA: "invalida",
   PRESUPUESTO_NO_RESERVABLE: "invalida",
+  IVA_INCLUSION_NO_DETERMINABLE: "contrato",
+  ALICUOTA_NO_DETERMINABLE: "contrato",
   AMBITO_REQUERIDO: "sesion",
   INTENTO_NO_DISPONIBLE: "no_encontrado",
   COTIZACION_NO_DISPONIBLE: "no_encontrado",
@@ -482,6 +502,7 @@ export class WgCheckoutFlow {
   retryConfirm(): Promise<void> {
     const { pending } = this.state;
     if (!pending) return Promise.resolve();
+    if (pending.revisionPrecio) return this.blockHistoricalPrice();
     return this.exclusive("confirmando", () => this.send(pending));
   }
 
@@ -519,6 +540,7 @@ export class WgCheckoutFlow {
   }
 
   reconcile(): Promise<void> {
+    if (this.state.pending?.revisionPrecio) return this.blockHistoricalPrice();
     const id = this.state.pending?.intentoId;
     if (!id) return Promise.resolve();
     return this.exclusive("conciliando", async () => this.record(await this.api.reconcile(id)));
@@ -527,6 +549,7 @@ export class WgCheckoutFlow {
   /** Abandona el intento local. No cancela nada en V4 ni en WG. */
   discard() {
     if (this.inFlight) return;
+    if (this.state.pending?.revisionPrecio) { void this.blockHistoricalPrice(); return; }
     clearPendingIntent(this.storage);
     this.set({ pending: null, view: null, quote: null, quotedRequest: null, error: null, totalMismatch: false });
   }
@@ -536,6 +559,11 @@ export class WgCheckoutFlow {
     const { pending } = this.state;
     if (!pending) return Promise.resolve();
     return pending.intentoId ? this.refresh() : Promise.resolve();
+  }
+
+  private blockHistoricalPrice(): Promise<void> {
+    this.set({ error: { kind: "contrato", message: "Presupuesto anterior a la corrección de IVA: conservar la clave y consultar el intento; requiere revisión manual.", keepKey: true } });
+    return Promise.resolve();
   }
 
   private record(view: WgReservationView) {

@@ -51,8 +51,10 @@ export type WgQuote = {
     precioMinoristaOrigen: string;
     cotizacionDolar: string | null;
     precioUnitarioPesos: string;
+    /** La inclusión viene explícita de la API; no se deduce del nombre de lista. */
+    ivaIncluidoOrigen: boolean;
     precioUnitarioFinalPesos: string;
-    alicuota: string;
+    alicuota: string | null;
     descuentoPorcentaje: string;
     descuentoOrigen: "ninguno" | "producto" | "cupon" | "combo";
     pesoEstado: "DETERMINADO" | "PESO_NO_DETERMINABLE";
@@ -235,6 +237,7 @@ export function compareWgQuotes(previous: WgQuote, current: WgQuote): WgQuoteCha
     add(`${sku}: cantidad`, old ? String(old.cantidad) : null, line ? String(line.cantidad) : null, "texto");
     add(`${sku}: precio unitario final`, old?.precioUnitarioFinalPesos ?? null, line?.precioUnitarioFinalPesos ?? null, "pesos");
     add(`${sku}: IVA`, old?.alicuota ?? null, line?.alicuota ?? null, "porcentaje");
+    add(`${sku}: inclusión de IVA en origen`, old ? String(old.ivaIncluidoOrigen) : null, line ? String(line.ivaIncluidoOrigen) : null, "texto");
     add(`${sku}: descuento`, old?.descuentoPorcentaje ?? null, line?.descuentoPorcentaje ?? null, "porcentaje");
     add(`${sku}: subtotal`, old?.subtotalCentavos ?? null, line?.subtotalCentavos ?? null, "centavos");
   }
@@ -284,6 +287,15 @@ export function assertWgQuote(value: unknown): asserts value is WgQuote {
   const { items } = quote.contratoWg;
   quote.lineas.forEach((line, index) => {
     const item = items[index];
+    if (typeof line.ivaIncluidoOrigen !== "boolean") throw new Error("Inclusión de IVA WG no informada");
+    const rate = line.alicuota === null ? null : units(line.alicuota, 2);
+    if (rate !== null && rate > 10000n) throw new Error("Alícuota WG fuera de rango");
+    if (!line.ivaIncluidoOrigen && rate === null) throw new Error("Precio neto WG sin alícuota");
+    const sourcePrice = units(line.precioUnitarioPesos, 4);
+    const expectedFinal = line.ivaIncluidoOrigen
+      ? sourcePrice
+      : (sourcePrice * (10000n + rate!) * 2n + 10000n) / 20000n;
+    if (units(line.precioUnitarioFinalPesos, 4) !== expectedFinal) throw new Error("El precio final WG no respeta la inclusión de IVA");
     const discount = units(line.descuentoPorcentaje, 2);
     const scaled =
       units(item.precio, 4) * BigInt(line.cantidad) * (10000n - discount);
