@@ -93,7 +93,9 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   const addToCart = useCallback(
     (product: Product, color: string, weight: number, quantity: number, ignoreStock = false) => {
-      if (product.wgCatalog !== undefined) return;
+      // WG: solo un SKU puntual y con la compra habilitada por la API.
+      const wg = product.wgCatalog;
+      if (wg !== undefined && (!wg.compraHabilitada || (!wg.presentacion && (wg.variantes.length !== 1 || !product.itemId)))) return;
       setItems((currentItems) => {
         const existingItem = currentItems.find(
           (item) =>
@@ -102,7 +104,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
             item.weight === weight
         );
 
-        if (isFilamentProduct(product) && !(import.meta.env.DEV && ignoreStock)) {
+        if (wg !== undefined || (isFilamentProduct(product) && !(import.meta.env.DEV && ignoreStock))) {
           const availableStock = getVariantStock(product, color, weight);
           const alreadyInCart = existingItem?.quantity ?? 0;
 

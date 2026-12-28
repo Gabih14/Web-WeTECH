@@ -26,7 +26,7 @@ import { formatPrice } from "../../utils/money";
 import { calculateCheckoutLinePricing } from "../../utils/checkoutPricing";
 import { ColorSwatch } from "./ColorSwatch";
 import { StockWaitRequestModal } from "./StockWaitRequestModal";
-import { getWgAvailabilityLabel } from "../../utils/wgCatalog";
+import { getWgAvailabilityLabel, usesWgSkuPicker } from "../../utils/wgCatalog";
 import { WgCatalogPurchaseAction } from "./WgCatalogPurchaseAction";
 
 interface ProductCardProps {
@@ -130,7 +130,7 @@ export function ProductCard({
   }, []);
 
   useEffect(() => {
-    if (product.wgCatalog) {
+    if (usesWgSkuPicker(product)) {
       setCurrentPrice(product.isWholesaleCatalog ? product.wholesalePriceFrom : product.price);
       setCurrentPromotionalPrice(undefined);
       return;
@@ -462,7 +462,9 @@ export function ProductCard({
               {justAdded ? "¡Agregado!" : "DEV: agregar sin stock"}
             </button>
           )}
-          {product.wgCatalog ? <WgCatalogPurchaseAction product={product} quantity={quantity} itemId={product.itemId} /> : canRequestStockNotice ? (
+          {usesWgSkuPicker(product) ? <WgCatalogPurchaseAction product={product} quantity={quantity} itemId={product.itemId} justAdded={justAdded}
+            cartQuantity={(variant) => items.find((item) => item.product.id === variant.id)?.quantity ?? 0}
+            onAdd={(variant) => { addToCart(variant, "", 0, quantity); triggerAddedFeedback(); }} /> : canRequestStockNotice ? (
             <button
               type="button"
               onClick={() => setIsStockWaitOpen(true)}

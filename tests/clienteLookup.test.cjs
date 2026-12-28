@@ -173,7 +173,7 @@ test('lookup fills saved addresses and preserves manual edits and newer CUITs', 
       fetchClienteByCuit: () => pending, normalizeCuitCuil: x => x, contactAfterLookup: noop,
       normalizeMapsUrl: value => { try { const url = new URL(value); return ['http:', 'https:'].includes(url.protocol) ? url.href : null; } catch { return null; } },
       getDocumentType: () => 'cuit', splitPersonalNameFromRazonSocial: () => ({}),
-      setIsClienteLookupLoading: noop, setClienteLookupMessage: noop, setClienteRetryAt: noop, setClienteLookupCuit: noop,
+      wgMode: false, setWgAskIva: noop, setIsClienteLookupLoading: noop, setClienteLookupMessage: noop, setClienteRetryAt: noop, setClienteLookupCuit: noop,
       setContacts: noop, setIsPrefilledAddressLocked: noop, setPrefilledShippingAddress: value => { prefilled = value; }, setPrefilledClienteNotice: noop,
       setFormData: fn => { updates++; form = fn(ref.current); }, ApiError: class extends Error {},
     };

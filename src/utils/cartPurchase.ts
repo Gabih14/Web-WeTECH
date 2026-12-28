@@ -1,4 +1,5 @@
 import { CartItem, Product } from "../types";
+import { usesWgSkuPicker } from "./wgCatalog";
 
 export const isFilamentProduct = (product: Product): boolean =>
   product.category === "FILAMENTO 3D" || product.category === "FILAMENTOS";
@@ -118,7 +119,7 @@ export function getPurchaseState(params: {
     selectedColor,
     selectedWeight
   );
-  const canAddToCart = product.wgCatalog === undefined && availableStock > 0;
+  const canAddToCart = !usesWgSkuPicker(product) && availableStock > 0;
   const isOverStock = quantity + cartQuantity > availableStock;
 
   return {

@@ -32,6 +32,7 @@ type Props = {
   areCheckoutFieldsDisabled: boolean;
   isPrefilledAddressLocked: boolean;
   onEditPrefilledAddress: () => void;
+  allowShipping?: boolean;
 };
 
 type DistanceResponse = {
@@ -481,6 +482,7 @@ export const CheckoutAdress = ({
   areCheckoutFieldsDisabled,
   isPrefilledAddressLocked,
   onEditPrefilledAddress,
+  allowShipping = true,
 }: Props) => {
 
   const [showShippingInfo, setShowShippingInfo] = useState(false);
@@ -909,7 +911,7 @@ export const CheckoutAdress = ({
             <Store className="h-5 w-5 mr-2" />
             Retiro en Local
           </button>
-          <button
+          {allowShipping && <button
             type="button"
             onClick={() => handleDeliveryMethod("shipping")}
             className={`flex-1 flex items-center justify-center px-4 py-3 rounded-lg border-2 transition-all
@@ -921,7 +923,7 @@ export const CheckoutAdress = ({
           >
             <Truck className="h-5 w-5 mr-2" />
             Envío a Domicilio
-          </button>
+          </button>}
         </div>
 
         {deliveryMethod === "pickup" && (

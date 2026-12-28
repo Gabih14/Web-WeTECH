@@ -8,6 +8,12 @@ import { CheckoutPersonal } from "./CheckoutPersonal";
 import { CheckoutAdress } from "./CheckoutAdress";
 import { ShippingInfoModal } from "./ShippingInfoModal";
 import { StepIndicator } from "./StepIndicator";
+import { WgStoreOrder } from "./WgStoreOrder";
+import { WgStoreQuote } from "./WgStoreQuote";
+import { useWgStoreCheckout } from "../../hooks/useWgStoreCheckout";
+import { formatCentavos, type WgCustomer } from "../../utils/wgReservation";
+import { buildWgQuoteRequestFingerprint, type WgQuote } from "../../utils/wgQuote";
+import { buildWgStoreRequest, isWgCart, isWgCartReady, isWgOnlinePaymentReady, placeWgOrder, wgStoreMessage } from "../../utils/wgStore";
 import CartModal from "../cart/CartModal";
 import { CouponStatusModal } from "./CouponStatusModal";
 
@@ -134,7 +140,16 @@ export default function Checkout() {
   const navigate = useNavigate();
   const location = useLocation();
   const isMobile = useMediaQuery("(max-width: 768px)"); // Detecta si es móvil
-  const { items, syncCartWithProducts } = useCart();
+  const { items, syncCartWithProducts, clearCart } = useCart();
+  const { flow: wgFlow, state: wgState } = useWgStoreCheckout();
+  const wgMode = isWgCart(items);
+  const wgReady = isWgCartReady(items);
+  const wgOnline = isWgOnlinePaymentReady(items);
+  // El presupuesto en pantalla es el que se acepta; vencerse no lo cambia.
+  const [wgShownQuote, setWgShownQuote] = useState<WgQuote | null>(null);
+  const [wgNotice, setWgNotice] = useState("");
+  const [wgAskIva, setWgAskIva] = useState(false);
+  const [wgIva, setWgIva] = useState<WgCustomer["condicionIva"]>();
   const hasOutOfStockItems = items.some(isCartItemOutOfStock);
   const wholesale = getWholesaleCartState(items);
   const [shippingData, setShippingData] = useState<ShippingQuote | null>(null);
@@ -207,6 +222,94 @@ export default function Checkout() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
+
+  const wgRequest = wgMode && isCuitValid ? buildWgStoreRequest(items, normalizedFormCuit, paymentMethod) : null;
+  const wgFingerprint = wgRequest ? buildWgQuoteRequestFingerprint(wgRequest) : "";
+  const wgRequestRef = useRef(wgRequest);
+  wgRequestRef.current = wgRequest;
+
+  const loadWgQuote = useCallback(async () => {
+    const request = wgRequestRef.current;
+    if (!request || wgFlow.locked) return;
+    setWgNotice("");
+    await wgFlow.requestQuote(request);
+    const { quote, error: quoteError } = wgFlow.getState();
+    // Una respuesta de un carrito anterior no se muestra como total vigente.
+    if (!wgFlow.quoteMatches(wgRequestRef.current)) {
+      if (quoteError) setWgNotice(wgStoreMessage(quoteError));
+      return;
+    }
+    setWgShownQuote(quote);
+  }, [wgFlow]);
+
+  useEffect(() => {
+    setWgShownQuote(null);
+    if (wgReady && wgFingerprint && currentStep === 4) void loadWgQuote();
+  }, [currentStep, loadWgQuote, wgFingerprint, wgReady]);
+
+  useEffect(() => {
+    setWgAskIva(false);
+    setWgIva(undefined);
+  }, [normalizedFormCuit]);
+
+  // Alcance conectado con WG: retiro, y pago online solo si la API lo habilita.
+  useEffect(() => {
+    if (!wgMode) return;
+    if (!wgOnline) setPaymentMethod("transfer");
+    setDeliveryMethod("pickup");
+  }, [wgMode, wgOnline]);
+
+  // Vaciar el carrito una sola vez por pedido, tambien si se confirmo tras recargar.
+  useEffect(() => {
+    const view = wgState.view;
+    if (!view || (view.estado !== "RESERVADO" && !(view.pagoOnline && view.pedidoId != null))) return;
+    const key = "tienda:wg.carrito-vaciado";
+    if (sessionStorage.getItem(key) === view.intentoId) return;
+    sessionStorage.setItem(key, view.intentoId);
+    clearCart();
+  }, [clearCart, wgState.view]);
+
+  const confirmWgOrder = async () => {
+    if (!wgRequest || !wgReady) return;
+    if (wgAskIva && !wgIva) {
+      setWgNotice("Elegí tu condición frente al IVA para continuar.");
+      return;
+    }
+    const customer: WgCustomer | null = wgAskIva ? {
+      ...(documentType === "cuil"
+        ? { apellido: formData.lastName, nombres: formData.firstName }
+        : { razonSocial: formData.name }),
+      condicionIva: wgIva,
+      email: contacts.email.mode === "existing" ? undefined : formData.email,
+      telefono: contacts.telefono.mode === "existing" ? undefined : formData.phone,
+      domicilio: `${formData.street} ${formData.addressWithoutNumber ? "s/n" : formData.number}`,
+      localidad: formData.city,
+    } : null;
+    setWgNotice("");
+    const outcome = await placeWgOrder(wgFlow, {
+      request: wgRequest, shown: wgShownQuote, customer,
+      contact: {
+        nombre: documentType === "cuil" ? `${formData.lastName} ${formData.firstName}` : formData.name,
+        email: contacts.email.mode === "existing" ? undefined : formData.email,
+        telefono: contacts.telefono.mode === "existing" ? undefined : formData.phone,
+      },
+    });
+    const { quote, error: orderError, view, totalMismatch } = wgFlow.getState();
+    // Solo hay link si WG confirmo la reserva por el total aceptado.
+    if (outcome === "enviado" && view?.pagoOnline?.url && !totalMismatch) {
+      window.location.assign(view.pagoOnline.url);
+      return;
+    }
+    if (outcome === "cambio") {
+      setWgShownQuote(quote);
+      setWgNotice("El total se actualizó. Revisalo y volvé a confirmar.");
+    } else if (outcome === "cliente_nuevo") {
+      setWgAskIva(true);
+      setWgNotice("Nos falta un dato para registrar tu primera compra.");
+    } else if (outcome === "error") {
+      setWgNotice(wgStoreMessage(orderError));
+    }
+  };
 
   const refreshCartPricesFromCatalog = useCallback(async () => {
     const freshProducts = await fetchProducts({ isWholesale, getToken, onWholesaleDenied: denyWholesaleAccess });
@@ -371,6 +474,7 @@ export default function Checkout() {
       urlCouponCode || readStoredCoupon(window.sessionStorage);
 
     if (
+      wgMode ||
       !couponCodeToApply ||
       !isCuitValid ||
       autoAppliedCouponRef.current === couponCodeToApply
@@ -381,7 +485,7 @@ export default function Checkout() {
     autoAppliedCouponRef.current = couponCodeToApply;
     setCouponCode(couponCodeToApply);
     void applyCoupon(couponCodeToApply);
-  }, [applyCoupon, isCuitValid, urlCouponCode]);
+  }, [applyCoupon, isCuitValid, urlCouponCode, wgMode]);
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
@@ -457,8 +561,8 @@ export default function Checkout() {
   };
 
   const pricedGroups = React.useMemo(
-    () => calculateCartPricing(items, { paymentMethod, coupon: appliedCoupon, facturaTipo }),
-    [items, paymentMethod, appliedCoupon, facturaTipo]
+    () => calculateCartPricing(items, { paymentMethod, coupon: wgMode ? null : appliedCoupon, facturaTipo }),
+    [items, paymentMethod, appliedCoupon, facturaTipo, wgMode]
   );
   const effectiveCouponPercentage = getCouponPercentageForPaymentMethod(appliedCoupon, paymentMethod);
   const pricedLines = pricedGroups.flatMap(({ item, lines }) => lines.map((line) => ({ item: { ...item, quantity: line.cantidad }, line })));
@@ -715,6 +819,15 @@ export default function Checkout() {
     //navigate("/under-development");
     // Forzar redibujado
     await new Promise((resolve) => setTimeout(resolve, 100));
+    if (wgMode) {
+      try {
+        await confirmWgOrder();
+      } finally {
+        checkoutInFlightRef.current = false;
+        setIsLoading(false);
+      }
+      return;
+    }
     const checkoutUrl = await createPaymentRequest();
 
     if (checkoutUrl) {
@@ -936,6 +1049,8 @@ export default function Checkout() {
       setIsPrefilledAddressLocked(false);
 
       if (lookupError instanceof ApiError && lookupError.status === 404) {
+        // Sin ficha en WG: el alta necesita la condicion de IVA desde el principio.
+        if (wgMode) setWgAskIva(true);
         setClienteLookupMessage(
           "No encontramos datos para este CUIT. Podés completar todos los campos manualmente."
         );
@@ -965,7 +1080,7 @@ export default function Checkout() {
         setIsClienteLookupLoading(false);
       }
     }
-  }, []);
+  }, [wgMode]);
 
   useEffect(() => {
     const cuit = normalizeCuitCuil(formData.cuit);
@@ -1015,6 +1130,14 @@ export default function Checkout() {
     normalizedFormCuit, currentStep, canEditSavedContacts, isPersonalDataComplete,
     hasOutOfStockItems, items.length,
   ]);
+
+  if (wgState.pending) {
+    return <WgStoreOrder flow={wgFlow} state={wgState} onClose={() => {
+      setWgShownQuote(null);
+      if (items.length === 0) navigate("/");
+      else setCurrentStep(1);
+    }} />;
+  }
 
   if (items.length === 0) {
     return (
@@ -1232,10 +1355,10 @@ export default function Checkout() {
                         <div className="text-xs sm:text-sm text-blue-800 min-w-0">
                           <p className="font-medium mb-1">Importante:</p>
                           <ul className="list-disc list-inside space-y-1">
-                            <li>Recibirás los datos bancarios por email</li>
+                            <li>{wgMode ? "Vas a ver los datos bancarios al confirmar el pedido" : "Recibirás los datos bancarios por email"}</li>
                             <li>El pedido se procesará al confirmar el pago</li>
                             <li>Tiempo de acreditación: 24-48 horas hábiles</li>
-                            <li>Descuentos aplicables: 15% (1+ unidad), 17% (5+), 20% (10+), 22% (50+)</li>
+                            {!wgMode && <li>Descuentos aplicables: 15% (1+ unidad), 17% (5+), 20% (10+), 22% (50+)</li>}
                           </ul>
                         </div>
                       </div>
@@ -1244,8 +1367,8 @@ export default function Checkout() {
                 </div>
               </label>
 
-              {/* Opción Pago en línea (Nave) */}
-              <label
+              {/* Opción Pago en línea (Nave): con WG la habilita la API. */}
+              {(!wgMode || wgOnline) && <label
                 className={`flex items-start p-3 sm:p-4 border-2 rounded-lg cursor-pointer transition-all hover:border-gray-400 hover:bg-gray-50/60 bg-white ${
                   paymentMethod === "online"
                     ? "border-yellow-400"
@@ -1273,7 +1396,7 @@ export default function Checkout() {
                     Tarjeta de crédito/débito o billeteras virtuales
                   </p>
                 </div>
-              </label>
+              </label>}
             </div>
 
           </div>
@@ -1293,6 +1416,7 @@ export default function Checkout() {
             areCheckoutFieldsDisabled={areEditableCheckoutFieldsDisabled}
             isPrefilledAddressLocked={isPrefilledAddressLocked}
             onEditPrefilledAddress={() => setIsPrefilledAddressLocked(false)}
+            allowShipping={!wgMode}
           />
         );
       case 4:
@@ -1403,7 +1527,7 @@ export default function Checkout() {
               <p className="text-xs text-gray-600 mt-1">
                 {paymentMethod === "online" 
                   ? "Tarjeta de crédito/débito o billeteras virtuales"
-                  : "Se enviarán los datos bancarios por email"}
+                  : wgMode ? "Vas a ver los datos bancarios al confirmar" : "Se enviarán los datos bancarios por email"}
               </p>
               
               {/* Recordatorio para transferencia */}
@@ -1466,6 +1590,18 @@ export default function Checkout() {
               )}
             </div>
 
+            {wgMode && (
+              <WgStoreQuote
+                quote={wgShownQuote}
+                loading={wgState.busy === "cotizando"}
+                message={wgReady ? wgNotice : "Las compras están pausadas en este momento. Probá de nuevo más tarde."}
+                onRetry={() => void loadWgQuote()}
+                askIva={wgAskIva}
+                condicionIva={wgIva}
+                onCondicionIva={setWgIva}
+              />
+            )}
+
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div className="flex gap-2">
                 <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
@@ -1486,7 +1622,7 @@ export default function Checkout() {
     }
   };
 
-  const renderCouponBlock = () => (
+  const renderCouponBlock = () => wgMode ? null : (
     <div className="mt-6">
       <div className="flex items-center space-x-2">
         <div className="flex-1">
@@ -1627,7 +1763,7 @@ export default function Checkout() {
                   type="button"
                   onClick={handleConfirmOrder}
                   className="flex-1 py-3 px-4 rounded-md transition-colors bg-yellow-400 hover:bg-yellow-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-                  disabled={isLoading || !isCuitValid || !wholesale.canCheckout || hasOutOfStockItems || items.length === 0}
+                  disabled={isLoading || !isCuitValid || !wholesale.canCheckout || hasOutOfStockItems || items.length === 0 || (wgMode && (!wgReady || !wgShownQuote))}
                 >
                   {isLoading ? (
                     <div className="flex items-center justify-center">
@@ -1769,7 +1905,15 @@ export default function Checkout() {
                   })}
                 </ul>
                 {!isMobile && renderCouponBlock()}
-                <dl className="border-t border-gray-200 py-4 space-y-2">
+                {wgMode ? (
+                  <div className="border-t border-gray-200 py-4">
+                    <div className="flex items-center justify-between">
+                      <span className="text-base font-medium text-gray-900">{wgShownQuote ? "Total" : "Total estimado"}</span>
+                      <span className="text-xl font-bold text-black">{wgShownQuote ? formatCentavos(wgShownQuote.totalCentavos) : `$${formattedFinalTotal}`}</span>
+                    </div>
+                    {!wgShownQuote && <p className="mt-1 text-xs text-gray-500">El total final, con los descuentos que correspondan, se calcula en el último paso.</p>}
+                  </div>
+                ) : <dl className="border-t border-gray-200 py-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <dt className="text-sm text-gray-600">Subtotal</dt>
                     <dd className="text-sm font-medium text-gray-900">
@@ -1823,7 +1967,7 @@ export default function Checkout() {
                       {formattedFinalTotal}
                     </dd>
                   </div>
-                </dl>
+                </dl>}
               </div>
             ) : (
               <div className="text-center py-8">

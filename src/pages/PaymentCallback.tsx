@@ -7,6 +7,7 @@ import { formatCurrency } from "../utils/money";
 import { useCart } from "../context/CartContext";
 import { clearStoredCoupon } from "../utils/couponPrefill";
 import { useSEO } from "../hooks/useSEO";
+import { TRANSFER_ACCOUNT, whatsAppUrl } from "../utils/transferAccount";
 
 const PaymentStatus = {
   LOADING: "loading",
@@ -480,7 +481,7 @@ const PaymentCallback = () => {
 
   const openWhatsApp = () => {
     const msg = `Hola, adjunto comprobante de transferencia para el pedido #${pedidoData?.id}`;
-    window.open(`https://wa.me/5492615987988?text=${encodeURIComponent(msg)}`, "_blank");
+    window.open(whatsAppUrl(msg), "_blank");
   };
 
   // ─── Transfer block ───────────────────────────────────────────────────────
@@ -491,10 +492,10 @@ const PaymentCallback = () => {
         Para confirmar tu pedido, transferí el importe y mandanos el comprobante por WhatsApp.
       </p>
       <div className="transfer-data">
-        Alias: <strong>WEICBC</strong>
-        CBU: 0150516002000111877146<br />
-        <strong>Datos de cuenta ICBC</strong>
-        Titular: HELLO SRL<br />
+        Alias: <strong>{TRANSFER_ACCOUNT.alias}</strong>
+        CBU: {TRANSFER_ACCOUNT.cbu}<br />
+        <strong>Datos de cuenta {TRANSFER_ACCOUNT.bank}</strong>
+        Titular: {TRANSFER_ACCOUNT.holder}<br />
       </div>
       <button className="btn btn-green" onClick={openWhatsApp}>
         <span>💬</span> Enviar comprobante por WhatsApp

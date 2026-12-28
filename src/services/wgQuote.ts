@@ -15,7 +15,7 @@ async function post<T>(endpoint: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   const value = await response.json();
-  if (!response.ok) throw Object.assign(new Error(value?.message ?? "No se pudo cotizar WG"), { status: response.status, result: value });
+  if (!response.ok) throw Object.assign(new Error(value?.message ?? "No se pudo cotizar WG"), { status: response.status, code: value?.code, result: value });
   return value as T;
 }
 

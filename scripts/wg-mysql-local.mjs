@@ -311,17 +311,20 @@ async function apply(args) {
   await verify();
 }
 
-export function validatePrepared(back) {
+/** `cupo: false`: el checkout sandbox no usa checkout_wg_reserva_lab (reserva unica del ensayo anterior). */
+export function validatePrepared(back, { cupo = true } = {}) {
+  const omitida = name => !cupo && /reserva_lab/.test(name);
   const expectedColumns = {
     checkout_wg_intento: ['id','ambito_hash','clave_hash','solicitud_hash','external_id','estado','solicitud','cotizacion','total_centavos','reserva','pago','error','creado_ms','actualizado_ms','pedido_id'],
     checkout_wg_reserva_lab: ['autorizacion','intento_id','external_id','creado_ms'],
     checkout_wg_pago: ['id','clave_operacion','clave_referencia','conflicto_con','intento_id','pedido_id','outbox_id','external_id','importe_centavos','evidencia','estado','recibido_wg','ultimo_http','ultimo_motivo','creado_ms','actualizado_ms'],
   };
   for (const [table, names] of Object.entries(expectedColumns)) {
+    if (omitida(table)) continue;
     if (back.objects[table]?.engine !== 'InnoDB' || !isDeepStrictEqual(back.columns.filter(c => c.tabla === table).map(c => c.nombre).sort(), [...names].sort())) fail(`Columnas/motor incompatibles: ${table}`);
   }
   // Contrastar tipos, nullability y collation de CADA columna creada con el DDL revisado.
-  for (const file of ['010-intento.sql','030-cupo.sql','040-pago.sql']) {
+  for (const file of ['010-intento.sql', ...(cupo ? ['030-cupo.sql'] : []), '040-pago.sql']) {
     const sql = readFileSync(join(ROOT, 'scripts/wg-mysql-local', file), 'utf8');
     const table = /CREATE TABLE (\w+)/.exec(sql)[1];
     for (const line of sql.split('\n')) {
@@ -347,6 +350,7 @@ export function validatePrepared(back) {
     checkout_wg_pago: { PRIMARY:'id',uq_checkout_pago_operacion:'clave_operacion',uq_checkout_pago_referencia:'clave_referencia',uq_checkout_pago_outbox:'outbox_id' },
   };
   for (const [table, indexes] of Object.entries(expectedIndexes)) for (const [name, column] of Object.entries(indexes)) {
+    if (omitida(table)) continue;
     const index = back.indexes.filter(i => i.tabla === table && i.nombre === name);
     if (index.length !== 1 || index[0].noUnico !== 0 || index[0].columna !== column) fail(`UNIQUE faltante: ${name}`);
   }
@@ -360,10 +364,12 @@ export function validatePrepared(back) {
     fk_checkout_pago_outbox: ['outbox_id','erp_outbox','id'], fk_checkout_pago_conflicto: ['conflicto_con','checkout_wg_pago','id'],
   };
   for (const [name, [column, table, ref]] of Object.entries(references)) {
+    if (omitida(name)) continue;
     if (!back.constraints.some(c => c.nombre === name && c.tipo === 'FOREIGN KEY' && c.columna === column && c.refTabla === table && c.refColumna === ref)) fail(`FK incompatible: ${name}`);
   }
   for (const name of ['ck_checkout_wg_estado','ck_checkout_wg_importe','ck_checkout_wg_test','ck_pedido_importe_por_camino',
     'ck_reserva_lab_autorizacion','ck_reserva_lab_test','ck_checkout_pago_importe','ck_checkout_pago_estado','ck_checkout_pago_conflicto']) {
+    if (omitida(name)) continue;
     if (!back.constraints.some(c => c.nombre === name && c.tipo === 'CHECK' && c.enforced === 'YES')) fail(`CHECK faltante: ${name}`);
   }
 }

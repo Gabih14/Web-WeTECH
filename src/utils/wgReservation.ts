@@ -23,12 +23,16 @@ export type WgCustomer = {
   provincia?: string;
 };
 
+/** Contacto escrito por la persona: queda en el pedido de la tienda, no en la ficha WG. */
+export type WgContact = { nombre?: string; email?: string; telefono?: string };
+
 /** Cuerpo de POST /checkout-wg/v1/intentos (SolicitudIntentoPresupuestoWg). */
 export type WgIntentRequest = {
   version: 2;
   cotizacionId: string;
   solicitud: WgQuoteRequest;
   cliente: WgCustomer;
+  contacto?: WgContact;
 };
 
 export const WG_INTENT_STATES = [
@@ -57,6 +61,10 @@ export type WgReservationView = {
   compraHabilitada: false;
   puedeCobrar: false;
   pedidoId?: number | string | null;
+  /** Lo que informa WG despues de reservar; manda sobre el reloj de la reserva. */
+  /** Solo pago online. Sin url no hay nada para pagar todavia (o ya no). */
+  pagoOnline?: { url: string | null; venceEn: string | null };
+  seguimiento?: { estado: "PENDIENTE" | "PAGADO" | "CANCELADO" | "REVISION"; comprobante: string | null };
 };
 
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -74,7 +82,8 @@ export function assertWgReservationView(value: unknown): asserts value is WgRese
     !view.reserva ||
     typeof view.reserva.confirmada !== "boolean" ||
     (view.reserva.venceEn !== null && !Number.isFinite(Date.parse(view.reserva.venceEn ?? ""))) ||
-    view.reserva.confirmada !== (view.estado === "RESERVADO")
+    view.reserva.confirmada !== (view.estado === "RESERVADO") ||
+    (typeof view.pagoOnline?.url === "string" && !view.pagoOnline.url.startsWith("https://"))
   ) {
     throw new Error("Respuesta de reserva WG invalida");
   }
@@ -98,7 +107,8 @@ export function createIdempotencyKey(
 export function buildWgIntentRequest(
   quote: WgQuote,
   quotedRequest: WgQuoteRequest,
-  cliente: WgCustomer
+  cliente: WgCustomer,
+  contacto: WgContact = {}
 ): WgIntentRequest {
   if (!UUID.test(quote.cotizacionId)) throw new Error("Identificador de presupuesto invalido");
   if (Object.keys(cliente).some((field) => ![
@@ -116,6 +126,10 @@ export function buildWgIntentRequest(
       !clean.razonSocial && !(clean.apellido && clean.nombres)) {
     throw new Error("Falta el nombre y apellido o la razon social del cliente");
   }
+  // Un dato enmascarado o vacio no se envia.
+  const contact = Object.fromEntries((['nombre', 'email', 'telefono'] as const)
+    .map((field) => [field, contacto[field]?.replace(/[\r\n\t]+/g, ' ').trim()] as const)
+    .filter(([, value]) => value && !value.includes('*'))) as WgContact;
   return {
     version: 2,
     cotizacionId: quote.cotizacionId,
@@ -123,6 +137,7 @@ export function buildWgIntentRequest(
     // Sin claves undefined: el cuerpo en memoria es identico al persistido.
     solicitud: JSON.parse(JSON.stringify(normalizeWgQuoteRequest(quotedRequest))) as WgQuoteRequest,
     cliente: clean,
+    ...(Object.keys(contact).length ? { contacto: contact } : {}),
   };
 }
 
@@ -224,6 +239,8 @@ export type WgFlowError = {
   keepKey: boolean;
   /** Intento existente que V4 informa en `details.intentoId`. */
   intentoId?: string;
+  /** Motivos que la tienda distingue: ficha del cliente y stock. */
+  code?: string;
 };
 
 const messages: Record<WgErrorKind, string> = {
@@ -317,6 +334,7 @@ export function classifyWgError(error: unknown): WgFlowError {
     message: messages[kind] + extra,
     keepKey: KEEP_KEY.includes(kind),
     ...(intentoId && ["recuperable", "revision"].includes(kind) ? { intentoId } : {}),
+    ...(kind === "invalida" && err.code && /^(CLIENTE_|SKU_NO_COTIZABLE$)/.test(err.code) ? { code: err.code } : {}),
   };
 }
 
@@ -342,6 +360,14 @@ export const WG_STATE_INFO: Record<WgIntentState, WgStateInfo> = {
   PAGO_PREPARADO: { label: "Pago fuera del ensayo", tone: "alerta", action: "ninguna", final: true },
   REVISION: { label: "En revisión manual", tone: "error", action: "ninguna", final: true },
 };
+
+/** Mientras falte el pago, la pagina del pedido vuelve a preguntar. */
+export const awaitingWgPayment = (view: WgReservationView | null): boolean =>
+  !!view &&
+  (view.estado === "RESERVADO" || view.estado === "VENCIDO" ||
+    // Con pago online el pedido sigue abierto aunque el link haya vencido.
+    (!!view.pagoOnline && view.pedidoId != null)) &&
+  (!view.seguimiento || view.seguimiento.estado === "PENDIENTE");
 
 /** Segundos restantes; negativo si ya vencio. */
 export const secondsLeft = (iso: string, now: Date) =>
@@ -467,7 +493,7 @@ export class WgCheckoutFlow {
     );
   }
 
-  confirm(cliente: WgCustomer): Promise<void> {
+  confirm(cliente: WgCustomer, contacto?: WgContact): Promise<void> {
     if (this.inFlight) return this.inFlight;
     const { quote, quotedRequest, pending } = this.state;
     if (pending) return this.retryConfirm();
@@ -478,7 +504,7 @@ export class WgCheckoutFlow {
     }
     let body: WgIntentRequest;
     try {
-      body = buildWgIntentRequest(quote, quotedRequest, cliente);
+      body = buildWgIntentRequest(quote, quotedRequest, cliente, contacto);
     } catch (error) {
       this.set({ error: { kind: "invalida", message: (error as Error).message, keepKey: false } });
       return Promise.resolve();

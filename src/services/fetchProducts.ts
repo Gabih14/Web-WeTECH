@@ -348,7 +348,9 @@ export const fetchProducts = async ({
     if (wgSource || catalogProducts.some(p => (p as unknown as WgProduct).fuente === 'WG')) {
       if (!Array.isArray(catalogo)) throw new Error('Catalogo WG incompleto');
       if (!catalogProducts.every(p => (p as unknown as WgProduct).fuente === 'WG')) throw new Error('Fuentes de catalogo mezcladas');
-      return mapWgProducts(catalogProducts as unknown as WgProduct[], sparePartsFallbackImage, wholesaleCatalog, minimumPurchaseKg);
+      // Con presentacion cruzada sigue el armado habitual: colores, pesos, fotos y descuentos.
+      if (wholesaleCatalog || !catalogProducts.every(p => (p as unknown as WgProduct).lecturaWg?.presentacion === true))
+        return mapWgProducts(catalogProducts as unknown as WgProduct[], sparePartsFallbackImage, wholesaleCatalog, minimumPurchaseKg);
     }
 
     if (import.meta.env.DEV) {
@@ -386,7 +388,12 @@ export const fetchProducts = async ({
       if (prod.grupo?.trim().toUpperCase() === PRINTING_COMPLEMENTS_GROUP) {
         return prod.variantes.map((v) => ({ ...prod, key: `item:${v.id}`, nombre: v.descripcion?.trim() || prod.nombre, variantes: [v] }));
       }
-      if (!isFilamentGroup(prod.grupo)) return [prod];
+      if (!isFilamentGroup(prod.grupo)) {
+        // Con WG cada compra es un SKU exacto: no se mezclan opciones sin selector.
+        return wgSource && prod.variantes.length > 1
+          ? prod.variantes.map((v) => ({ ...prod, key: `item:${v.id}`, nombre: v.descripcion?.trim() || prod.nombre, variantes: [v] }))
+          : [prod];
+      }
 
       const weightedVariants = prod.variantes.filter((v) => (v.pesoKg ?? 0) !== 0);
       const unweightedProducts = prod.variantes
@@ -462,6 +469,10 @@ export const fetchProducts = async ({
       );
 
       const product: Product = {
+        ...(wgSource ? { wgCatalog: {
+          ...(prod as unknown as WgProduct).lecturaWg,
+          variantes: [], // Colores, pesos y SKU ya quedan en el producto.
+        } } : {}),
         id,
         name: prod.nombre,
         description: first.descripcion ?? prod.nombre,

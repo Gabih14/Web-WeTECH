@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "dev:wg": "node scripts/wg-local.cjs frontend",
+    "dev:wg:tienda": "node scripts/wg-local.cjs backend-tienda",
     "dev:wg:backend": "node scripts/wg-local.cjs backend",
     "start": "node scripts/serve-seo.mjs",
     "build": "vite build && node scripts/prerender-seo.mjs",
