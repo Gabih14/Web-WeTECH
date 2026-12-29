@@ -1,6 +1,7 @@
 import { consumerFetch } from "../utils/consumerRequest";
 // src/services/api.ts
 import { Coupon } from "../types";
+import { parseStorePurchases, type StorePurchases } from "../utils/storeStatus";
 import {
   createClerkAuthorizationHeaders,
   type SessionTokenGetter,
@@ -126,6 +127,15 @@ export async function createStockWaitRequest(payload: StockWaitRequestPayload) {
     method: "POST",
     body: JSON.stringify(payload),
   });
+}
+
+/** null si la API no responde: la compra igual la decide su endpoint. */
+export async function fetchStorePurchases(): Promise<StorePurchases | null> {
+  try {
+    return parseStorePurchases(await publicApiFetch("/tienda/estado", { signal: AbortSignal.timeout(5000) }));
+  } catch {
+    return null;
+  }
 }
 
 export async function fetchSeoProducts(): Promise<SeoProduct[]> {

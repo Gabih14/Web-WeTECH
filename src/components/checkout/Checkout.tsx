@@ -13,6 +13,8 @@ import { WgStoreQuote } from "./WgStoreQuote";
 import { useWgStoreCheckout } from "../../hooks/useWgStoreCheckout";
 import { formatCentavos, type WgCustomer } from "../../utils/wgReservation";
 import { buildWgQuoteRequestFingerprint, type WgQuote } from "../../utils/wgQuote";
+import { fetchStorePurchases } from "../../services/api";
+import { purchaseBlock } from "../../utils/storeStatus";
 import { buildWgStoreRequest, isWgCart, isWgCartReady, isWgOnlinePaymentReady, placeWgOrder, wgStoreMessage } from "../../utils/wgStore";
 import CartModal from "../cart/CartModal";
 import { CouponStatusModal } from "./CouponStatusModal";
@@ -222,6 +224,18 @@ export default function Checkout() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
+
+  // La API informa si acepta compras y por que recorrido; se consulta otra vez al confirmar.
+  const [purchaseNotice, setPurchaseNotice] = useState<string | null>(null);
+  const refreshPurchaseBlock = useCallback(async () => {
+    const block = purchaseBlock(await fetchStorePurchases(), wgMode);
+    setPurchaseNotice(block);
+    return block;
+  }, [wgMode]);
+
+  useEffect(() => {
+    if (items.length > 0) void refreshPurchaseBlock();
+  }, [currentStep, items.length, refreshPurchaseBlock]);
 
   const wgRequest = wgMode && isCuitValid ? buildWgStoreRequest(items, normalizedFormCuit, paymentMethod) : null;
   const wgFingerprint = wgRequest ? buildWgQuoteRequestFingerprint(wgRequest) : "";
@@ -819,6 +833,12 @@ export default function Checkout() {
     //navigate("/under-development");
     // Forzar redibujado
     await new Promise((resolve) => setTimeout(resolve, 100));
+    // Un pedido WG ya enviado se sigue consultando aunque se hayan cerrado las compras.
+    if (!wgFlow.locked && await refreshPurchaseBlock()) {
+      checkoutInFlightRef.current = false;
+      setIsLoading(false);
+      return;
+    }
     if (wgMode) {
       try {
         await confirmWgOrder();
@@ -1763,7 +1783,7 @@ export default function Checkout() {
                   type="button"
                   onClick={handleConfirmOrder}
                   className="flex-1 py-3 px-4 rounded-md transition-colors bg-yellow-400 hover:bg-yellow-700 disabled:bg-gray-400 disabled:cursor-not-allowed"
-                  disabled={isLoading || !isCuitValid || !wholesale.canCheckout || hasOutOfStockItems || items.length === 0 || (wgMode && (!wgReady || !wgShownQuote))}
+                  disabled={isLoading || !isCuitValid || !wholesale.canCheckout || hasOutOfStockItems || items.length === 0 || (purchaseNotice !== null && !wgFlow.locked) || (wgMode && (!wgReady || !wgShownQuote))}
                 >
                   {isLoading ? (
                     <div className="flex items-center justify-center">
@@ -1784,6 +1804,12 @@ export default function Checkout() {
                 </>
               )}
             </div>
+
+            {purchaseNotice && (
+              <p className="mt-3 text-center text-sm font-semibold text-amber-700" role="status">
+                {purchaseNotice}
+              </p>
+            )}
 
             {/* Mensaje de validación para paso 3 */}
             {currentStep === 3 && !canProceedToNextStep() && !isLoading && (

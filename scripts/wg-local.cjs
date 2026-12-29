@@ -54,7 +54,7 @@ function naveSandboxEnv(source) {
 function tiendaEnv() {
   const env = backendEnv();
   for (const k of Object.keys(env)) if (/^WG_(LAB|TUNNEL)_/.test(k) || k.startsWith('CHECKOUT_WG_')) delete env[k];
-  return { ...env, WG_SSH_TUNNEL:'false', TIENDA_WG_ACTIVA:'true',
+  return { ...env, WG_SSH_TUNNEL:'false', TIENDA_WG_ACTIVA:'true', TIENDA_ERP_MODO:'WG',
     ...naveSandboxEnv(parseEnv(fs.readFileSync(path.join(BACK, '.env'), 'utf8'))),
     GOOGLE_API_KEY:'sin-mapas-en-local' }; // Solo retiro: no se consultan mapas.
 }
