@@ -1257,6 +1257,11 @@ export default function Checkout() {
       }).total)
     : 0;
 
+  // Con presupuesto WG el resumen se arma desde el total del servidor: es el que se reserva.
+  const wgProductsTotal = wgShownQuote ? Number(wgShownQuote.subtotalProductosCentavos) / 100 : null;
+  const summarySubtotal = wgProductsTotal === null ? originalTotal : Math.max(originalTotal, wgProductsTotal);
+  const summaryDiscount = wgProductsTotal === null ? appliedDiscountAmount : summarySubtotal - wgProductsTotal;
+
   // Funciones de navegación del wizard
   const canProceedToNextStep = (): boolean => {
     if (hasOutOfStockItems || items.length === 0) return false;
@@ -1931,20 +1936,12 @@ export default function Checkout() {
                   })}
                 </ul>
                 {!isMobile && renderCouponBlock()}
-                {wgMode ? (
-                  <div className="border-t border-gray-200 py-4">
-                    <div className="flex items-center justify-between">
-                      <span className="text-base font-medium text-gray-900">{wgShownQuote ? "Total" : "Total estimado"}</span>
-                      <span className="text-xl font-bold text-black">{wgShownQuote ? formatCentavos(wgShownQuote.totalCentavos) : `$${formattedFinalTotal}`}</span>
-                    </div>
-                    {!wgShownQuote && <p className="mt-1 text-xs text-gray-500">El total final, con los descuentos que correspondan, se calcula en el último paso.</p>}
-                  </div>
-                ) : <dl className="border-t border-gray-200 py-4 space-y-2">
+                <dl className="border-t border-gray-200 py-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <dt className="text-sm text-gray-600">Subtotal</dt>
                     <dd className="text-sm font-medium text-gray-900">
                       $
-                      {formatPrice(originalTotal)}
+                      {formatPrice(summarySubtotal)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between">
@@ -1963,7 +1960,7 @@ export default function Checkout() {
                     <span className="text-lg font-medium">Descuento:</span>
                     <span className="text-lg font-bold text-red-500">
                       -$
-                      {formatPrice(appliedDiscountAmount)}
+                      {formatPrice(summaryDiscount)}
                     </span>
                   </div>
                   {paymentMethod === "online" && discount > 0 && (
@@ -1989,11 +1986,11 @@ export default function Checkout() {
                       Total
                     </dt>
                     <dd className="text-xl font-bold text-black">
-                      $
-                      {formattedFinalTotal}
+                      {wgShownQuote ? formatCentavos(wgShownQuote.totalCentavos) : `$${formattedFinalTotal}`}
                     </dd>
                   </div>
-                </dl>}
+                </dl>
+                {wgMode && !wgShownQuote && <p className="text-xs text-gray-500">El total final, con los descuentos que correspondan, se confirma en el último paso.</p>}
               </div>
             ) : (
               <div className="text-center py-8">

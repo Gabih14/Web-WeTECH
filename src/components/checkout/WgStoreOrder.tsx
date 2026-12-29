@@ -1,11 +1,20 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import SurveyModal from "../SurveyModal";
+import { useOrderStatusStyles } from "../../hooks/useOrderStatusStyles";
+import { Confetti, OrderSplash, type SplashKind } from "./OrderStatusVisuals";
 import type { WgCheckoutFlow, WgFlowState } from "../../utils/wgReservation";
 import { awaitingWgPayment, formatCentavos, WG_STATE_INFO } from "../../utils/wgReservation";
 import { wgStoreMessage } from "../../utils/wgStore";
 import { TRANSFER_ACCOUNT, whatsAppUrl } from "../../utils/transferAccount";
 
-const PRIMARY = "w-full rounded-md bg-yellow-400 px-4 py-3 font-medium text-gray-900 hover:bg-yellow-500 disabled:cursor-not-allowed disabled:bg-gray-300";
-const SECONDARY = "w-full rounded-md border border-gray-300 bg-white px-4 py-3 text-gray-700 hover:bg-gray-50 disabled:opacity-50";
+const PRIMARY = "btn btn-blue disabled:cursor-not-allowed disabled:opacity-50";
+const SECONDARY = "btn btn-outline disabled:cursor-not-allowed disabled:opacity-50";
+const SURVEY_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfQsKpid_G41javou3KaZcoULz0VXpRJQKtGnhdBk8P92CJIQ/viewform?usp=publish-editor";
+const SPLASH: Record<SplashKind, [string, string]> = {
+  loading: ["Confirmando tu pedido…", "Solo un momento, por favor"],
+  success: ["¡Listo, pedido confirmado!", "Recibimos tu pago"],
+  fail: ["No pudimos completar tu pedido", "Te contamos qué pasó"],
+};
 
 /** Pedido WG en curso. Nunca ofrece repetir la compra mientras el resultado sea incierto. */
 export function WgStoreOrder({ flow, state, onClose }: {
@@ -22,12 +31,32 @@ export function WgStoreOrder({ flow, state, onClose }: {
     const timer = window.setInterval(() => { if (!document.hidden) void flow.refresh(); }, online ? 15_000 : 30_000);
     return () => window.clearInterval(timer);
   }, [awaiting, flow, online]);
+  useOrderStatusStyles();
+  const outcome = view?.seguimiento?.estado;
+  const paid = outcome === "PAGADO";
+  const failed = !paid && (outcome === "CANCELADO" || view?.estado === "RESERVA_RECHAZADA");
+  // El resultado se anuncia a pantalla completa una vez y despues queda el detalle.
+  const announce = paid ? "success" : failed ? "fail" : null;
+  const [splash, setSplash] = useState<"visible" | "exiting" | "hidden">("hidden");
+  const [surveyOpen, setSurveyOpen] = useState(false);
+  const surveyKey = view ? `survey_modal_seen_${view.externalId}` : null;
+  useEffect(() => {
+    if (!announce) return;
+    setSplash("visible");
+    const exit = window.setTimeout(() => setSplash("exiting"), 1800);
+    const hide = window.setTimeout(() => {
+      setSplash("hidden");
+      if (announce !== "success" || !surveyKey || localStorage.getItem(surveyKey)) return;
+      localStorage.setItem(surveyKey, "1");
+      setSurveyOpen(true);
+    }, 2500);
+    return () => { window.clearTimeout(exit); window.clearTimeout(hide); };
+  }, [announce, surveyKey]);
   if (!pending) return null;
+  const splashKind: SplashKind | null = !view && busy ? "loading" : splash !== "hidden" ? announce : null;
   const total = formatCentavos(view?.totalCentavos ?? pending.quote.totalCentavos);
   const number = view?.pedidoId ?? view?.externalId ?? null;
   const contact = whatsAppUrl(`Hola, necesito ayuda con mi pedido${number ? ` #${number}` : ""}`);
-  const outcome = view?.seguimiento?.estado;
-  const paid = outcome === "PAGADO";
   const review = outcome === "REVISION" || outcome === "CANCELADO";
   const payable = view?.estado === "RESERVADO" && !online && !paid && !review;
   const onlineOrder = online && view?.pedidoId != null && !paid && !review;
@@ -80,52 +109,81 @@ export function WgStoreOrder({ flow, state, onClose }: {
     text = "Verificalo desde acá: no se va a generar un pedido duplicado.";
   }
 
+  const badge = paid ? "success" : failed ? "fail" : "loading";
+  const badgeText = paid ? "✓ Pago confirmado" : failed ? (outcome === "CANCELADO" ? "✕ Pedido cancelado" : "✕ Pedido no realizado")
+    : review || view?.estado === "REVISION" || error?.kind === "revision" ? "En revisión"
+    : payExpired || view?.estado === "VENCIDO" ? "Vencido"
+    : registering ? "Registrando el pago"
+    : view?.estado === "RESERVADO" || payUrl ? "Pago pendiente" : "Verificando";
+
   return (
-    <div className="mx-auto max-w-xl px-4 py-8" data-testid="wg-store-order">
-      <div className="space-y-5 rounded-lg border border-gray-200 bg-white p-6 shadow-sm">
+    <div className="pago-root" data-testid="wg-store-order">
+      <SurveyModal isOpen={surveyOpen} onClose={() => setSurveyOpen(false)} />
+      {splashKind && <OrderSplash kind={splashKind} exiting={splashKind !== "loading" && splash === "exiting"} title={SPLASH[splashKind][0]} sub={SPLASH[splashKind][1]} />}
+      {paid && splash === "hidden" && <Confetti />}
+      <div className="content-wrap">
         <div role="status">
-          <h2 className="text-2xl font-bold text-gray-900">{title}</h2>
-          <p className="mt-2 text-gray-600">{text}</p>
+          <span className={`status-badge badge-${badge}`}>{badge === "loading" && <span className="live-dot" />} {badgeText}</span>
+          <h1 className="page-title">{title}</h1>
+          <p className="page-sub">{text}</p>
         </div>
-        <dl className="space-y-2 border-t border-gray-200 pt-4 text-sm">
-          {number && <div className="flex justify-between gap-4"><dt className="text-gray-600">Pedido</dt><dd className="break-all font-medium">#{number}</dd></div>}
-          <div className="flex justify-between text-base font-bold"><dt>Total</dt><dd>{total}</dd></div>
-          {paid && view?.seguimiento?.comprobante && <div className="flex justify-between gap-4"><dt className="text-gray-600">Comprobante</dt><dd className="font-medium">{view.seguimiento.comprobante}</dd></div>}
+        <div className="card">
+          <p className="card-title">Resumen del pedido{number ? <span className="break-all"> #{number}</span> : null}</p>
+          {pending.quote.lineas.map((line, index) => (
+            <div key={`${line.sku}-${index}`} className="product-item">
+              <div>
+                <span className="product-name">{line.descripcion ?? line.sku}</span>
+                <span className="product-qty"> × {line.cantidad}</span>
+              </div>
+              <span className="product-price">{formatCentavos(line.subtotalCentavos)}</span>
+            </div>
+          ))}
+          <div className="order-total"><span>Total</span><span>{total}</span></div>
+          {paid && view?.seguimiento?.comprobante && <div className="order-row"><span className="order-row-label">Comprobante</span><span className="order-row-value">{view.seguimiento.comprobante}</span></div>}
           {payUrl && view?.pagoOnline?.venceEn && (
-            <div className="flex justify-between">
-              <dt className="text-gray-600">Pagá antes de las</dt>
-              <dd className="font-medium">{new Date(view.pagoOnline.venceEn).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}</dd>
+            <div className="order-row">
+              <span className="order-row-label">Pagá antes de las</span>
+              <span className="order-row-value">{new Date(view.pagoOnline.venceEn).toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" })}</span>
             </div>
           )}
           {payable && view.reserva.venceEn && (
-            <div className="flex justify-between">
-              <dt className="text-gray-600">Reservado hasta</dt>
-              <dd className="font-medium">{new Date(view.reserva.venceEn).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</dd>
+            <div className="order-row">
+              <span className="order-row-label">Reservado hasta</span>
+              <span className="order-row-value">{new Date(view.reserva.venceEn).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</span>
             </div>
           )}
-        </dl>
+          {!failed && <p className="order-summary-note">🏬 Retiro en tienda</p>}
+        </div>
         {totalMismatch && (
-          <p className="rounded-md bg-red-50 p-3 text-sm text-red-800" role="alert">
+          <p className="error-card" role="alert">
             El total reservado no coincide con el que aceptaste. {online ? "No pagues" : "No transfieras"} y escribinos.
           </p>
         )}
         {payable && !totalMismatch && (
-          <div className="rounded-lg bg-yellow-50 p-4 text-sm text-yellow-950">
-            <p>Alias: <strong>{TRANSFER_ACCOUNT.alias}</strong></p>
-            <p>CBU: {TRANSFER_ACCOUNT.cbu}</p>
-            <p>Banco: {TRANSFER_ACCOUNT.bank} · Titular: {TRANSFER_ACCOUNT.holder}</p>
-            <p className="mt-2">La reserva vence en el horario indicado: enviá el comprobante antes.</p>
+          <div className="transfer-card">
+            <p className="transfer-title">📱 Envianos el comprobante</p>
+            <p className="transfer-sub">Transferí el importe exacto y mandanos el comprobante por WhatsApp antes de que venza la reserva.</p>
+            <div className="transfer-data">
+              Alias: <strong>{TRANSFER_ACCOUNT.alias}</strong>
+              CBU: {TRANSFER_ACCOUNT.cbu}<br />
+              <strong>Datos de cuenta {TRANSFER_ACCOUNT.bank}</strong>
+              Titular: {TRANSFER_ACCOUNT.holder}
+            </div>
+            <a className="btn btn-green" target="_blank" rel="noopener noreferrer"
+              href={whatsAppUrl(`Hola, adjunto comprobante de transferencia para el pedido #${number}`)}>
+              <span>💬</span> Enviar comprobante por WhatsApp
+            </a>
           </div>
         )}
-        {error && <p className="rounded-md bg-amber-50 p-3 text-sm text-amber-900" role="alert">{wgStoreMessage(error)}</p>}
-        <div className="space-y-3">
-          {payUrl && <a className={`${PRIMARY} block text-center`} href={payUrl}>Ir a pagar</a>}
-          {payable && !totalMismatch && (
-            <a className={`${PRIMARY} block text-center`} target="_blank" rel="noopener noreferrer"
-              href={whatsAppUrl(`Hola, adjunto comprobante de transferencia para el pedido #${number}`)}>
-              Enviar comprobante por WhatsApp
-            </a>
-          )}
+        {error && <p className="pending-notice" role="alert">{wgStoreMessage(error)}</p>}
+        {paid && (
+          <div className="feedback-card">
+            <p>¿Cómo fue tu experiencia de compra? Tu opinión nos ayuda mucho 💙</p>
+            <a href={SURVEY_URL} target="_blank" rel="noopener noreferrer" className="btn btn-blue">Contarnos tu experiencia</a>
+          </div>
+        )}
+        <div className="btn-group">
+          {payUrl && <a className={PRIMARY} href={payUrl}>Ir a pagar</a>}
           {action === "reintentar" && error?.kind !== "revision" && (
             <button type="button" className={PRIMARY} disabled={!!busy} onClick={() => void flow.retryConfirm()}>
               {busy ? "Confirmando…" : "Verificar pedido"}
@@ -140,7 +198,7 @@ export function WgStoreOrder({ flow, state, onClose }: {
             <button type="button" className={SECONDARY} disabled={!!busy} onClick={() => void flow.refresh()}>Actualizar estado</button>
           )}
           {(!busy && (paid || error || totalMismatch || review || payExpired || view?.estado === "REVISION" || (view?.estado === "VENCIDO" && !paid))) && (
-            <a className={`${SECONDARY} block text-center`} href={contact} target="_blank" rel="noopener noreferrer">Escribinos por WhatsApp</a>
+            <a className={SECONDARY} href={contact} target="_blank" rel="noopener noreferrer">Escribinos por WhatsApp</a>
           )}
           {/* Solo con resultado definitivo, o si el servidor rechazo la compra sin crearla. */}
           {((view && (action === "nuevo_presupuesto" || paid || payExpired || view.estado === "RESERVADO")) || (!view && error?.kind === "cerrado")) && (
