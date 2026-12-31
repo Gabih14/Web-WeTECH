@@ -67,13 +67,16 @@ export function WgStoreOrder({ flow, state, onClose }: {
   const payRetry = onlineOrder && !registering && !payExpired && !payUrl && !totalMismatch &&
     ["RESERVADO", "INICIANDO_PAGO", "PAGO_INCIERTO"].includes(view?.estado ?? "");
   const action = !view ? "reintentar" : payRetry ? "conciliar" : WG_STATE_INFO[view.estado].action;
+  const delivery = pending.quote.entrega;
   const close = () => { flow.discard(); onClose(); };
 
   let title = "Estamos confirmando tu pedido";
   let text = "Esperá unos segundos y no cierres esta página.";
   if (paid) {
     title = "¡Recibimos tu pago!";
-    text = "Tu pedido está confirmado. Escribinos para coordinar el retiro.";
+    text = delivery
+      ? "Tu pedido está confirmado y lo vamos a enviar a tu domicilio."
+      : "Tu pedido está confirmado. Escribinos para coordinar el retiro.";
   } else if (outcome === "CANCELADO") {
     title = "Tu pedido fue cancelado";
     text = "Si ya transferiste, escribinos antes de volver a comprar.";
@@ -138,6 +141,12 @@ export function WgStoreOrder({ flow, state, onClose }: {
               <span className="product-price">{formatCentavos(line.subtotalCentavos)}</span>
             </div>
           ))}
+          {delivery && (
+            <div className="product-item">
+              <span className="product-name">Envío a domicilio</span>
+              <span className="product-price">{pending.quote.envio.gratuitoPorPeso ? "Gratis" : formatCentavos(pending.quote.envio.costoCentavos)}</span>
+            </div>
+          )}
           <div className="order-total"><span>Total</span><span>{total}</span></div>
           {paid && view?.seguimiento?.comprobante && <div className="order-row"><span className="order-row-label">Comprobante</span><span className="order-row-value">{view.seguimiento.comprobante}</span></div>}
           {payUrl && view?.pagoOnline?.venceEn && (
@@ -152,7 +161,13 @@ export function WgStoreOrder({ flow, state, onClose }: {
               <span className="order-row-value">{new Date(view.reserva.venceEn).toLocaleString("es-AR", { dateStyle: "short", timeStyle: "short" })}</span>
             </div>
           )}
-          {!failed && <p className="order-summary-note">🏬 Retiro en tienda</p>}
+          {!failed && (
+            <p className="order-summary-note">
+              {delivery
+                ? `🚚 Envío a ${delivery.direccion.calle} ${delivery.direccion.sinNumero ? "s/n" : delivery.direccion.numero}, ${delivery.direccion.localidad}`
+                : "🏬 Retiro en tienda"}
+            </p>
+          )}
         </div>
         {totalMismatch && (
           <p className="error-card" role="alert">

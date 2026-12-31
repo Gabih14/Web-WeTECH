@@ -7,6 +7,7 @@ const {
   calculateDeliveryEstimate,
   getKnownShippingZone,
   getShippingZone,
+  scheduleCovers,
 } = require("../src/utils/deliveryEstimate.ts");
 
 const config = { holidays: [], fridayBefore16Delivery: "monday" };
@@ -36,4 +37,18 @@ test("salta feriados y clasifica departamentos del Gran Mendoza", () => {
   assert.equal(getShippingZone("Guaymallén"), "gran-mendoza");
   assert.equal(getShippingZone("San Rafael"), "resto-mendoza");
   assert.equal(getKnownShippingZone("Ciudad desconocida"), undefined);
+});
+
+test("la agenda publicada cubre 2027 y sin feriados del año no se promete fecha", () => {
+  const published = require("../public/shipping-schedule.json");
+  assert.equal(new Set(published.holidays).size, published.holidays.length);
+  assert.equal(scheduleCovers(published, "2027-01-04"), true);
+  assert.equal(scheduleCovers(published, "2028-01-03"), false);
+  const at = (iso, zone) => calculateDeliveryEstimate(new Date(iso), zone, published).estimatedDate;
+  // Reapertura: lunes 04/01/2027.
+  assert.equal(at("2027-01-04T14:00:00Z", "gran-mendoza"), "2027-01-04");
+  assert.equal(at("2027-01-04T21:00:00Z", "gran-mendoza"), "2027-01-05");
+  assert.equal(at("2027-01-04T14:00:00Z", "resto-mendoza"), "2027-01-05");
+  // Viernes previo a carnaval.
+  assert.equal(at("2027-02-05T14:00:00Z", "resto-mendoza"), "2027-02-10");
 });

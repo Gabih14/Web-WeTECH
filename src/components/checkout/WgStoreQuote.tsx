@@ -42,6 +42,40 @@ export function WgStoreQuote({ quote, loading, message, onRetry, askIva, condici
               </li>
             ))}
           </ul>
+          {quote.subtotalListaCentavos && quote.subtotalListaCentavos !== quote.subtotalProductosCentavos && (
+            <>
+              <div className="flex justify-between gap-4 border-t border-gray-200 pt-3 text-sm">
+                <span className="text-gray-700">Subtotal sin descuentos</span>
+                <span className="whitespace-nowrap font-medium text-gray-900">{formatCentavos(quote.subtotalListaCentavos)}</span>
+              </div>
+              <div className="flex justify-between gap-4 text-sm text-green-700">
+                <span>
+                  {quote.cupon?.aplicacion === "TOTAL"
+                    ? `Cupón ${quote.cupon.codigo} (${Number(quote.cupon.porcentaje).toLocaleString("es-AR")}%)`
+                    : quote.cupon?.aplicacion === "PARCIAL"
+                      ? `Descuentos (incluye cupón ${quote.cupon.codigo})`
+                      : "Descuentos"}
+                </span>
+                <span className="whitespace-nowrap font-medium">
+                  -{formatCentavos((BigInt(quote.subtotalListaCentavos) - BigInt(quote.subtotalProductosCentavos)).toString())}
+                </span>
+              </div>
+            </>
+          )}
+          {quote.cupon?.aplicacion === "SIN_EFECTO" && (
+            <p className="text-sm text-gray-600">
+              El cupón {quote.cupon.codigo} no mejora el descuento que ya tenés: no se usa en esta compra.
+            </p>
+          )}
+          {quote.entrega && (
+            <div className="flex justify-between gap-4 text-sm">
+              <span className="text-gray-700">
+                Envío a domicilio
+                {quote.envio.gratuitoPorPeso && <span className="ml-1 text-green-700">(gratis desde 10 kg)</span>}
+              </span>
+              <span className="whitespace-nowrap font-medium text-gray-900">{formatCentavos(quote.envio.costoCentavos)}</span>
+            </div>
+          )}
           <div className="flex justify-between border-t border-gray-200 pt-3 text-base font-bold text-gray-900">
             <span>Total</span>
             <span>{formatCentavos(quote.totalCentavos)}</span>

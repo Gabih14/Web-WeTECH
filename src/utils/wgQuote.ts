@@ -68,6 +68,8 @@ export type WgQuote = {
     pin: { latitud: string; longitud: string };
     distanciaMetros: string;
     kilometrosTarifarios: number;
+    /** Zona del punto segun el mapa del servidor. */
+    zona?: { provincia: string; departamento: string };
   };
   pesoTotalMiligramos: string | null;
   pesoConocidoMiligramos: string;
@@ -78,10 +80,21 @@ export type WgQuote = {
     costo: string;
     gratuitoPorPeso: boolean;
   };
+  /** Ausentes en presupuestos guardados antes de conectar cupones. */
+  cupon?: null | {
+    codigo: string;
+    porcentaje: string;
+    /** SIN_EFECTO: ya habia un descuento igual o mejor; el cupon no se usa. */
+    aplicacion: "TOTAL" | "PARCIAL" | "SIN_EFECTO";
+    descuentoCentavos: string;
+  };
+  subtotalListaCentavos?: string;
   subtotalProductosCentavos: string;
   totalCentavos: string;
   contratoWg: {
     items: { item: string; cantidad: number; precio: string; ajuste: number }[];
+    /** Descuento general; con el, los renglones van sin ajuste. */
+    descuento?: { porcentaje: number; cupon: string | null };
     envio: { costo: string };
   };
 };
@@ -161,6 +174,7 @@ export const acceptWgQuote = (
         JSON.stringify(quote.entrega.direccion) ===
           JSON.stringify(normalized.entrega.direccion);
   if (
+    (quote.cupon && quote.cupon.codigo !== normalized.codigoCupon) ||
     quote.factura !== normalized.factura ||
     quote.medio !== normalized.medio ||
     JSON.stringify(quotedProducts) !== JSON.stringify(normalized.productos) ||
@@ -284,7 +298,12 @@ export function assertWgQuote(value: unknown): asserts value is WgQuote {
   if (quote.contratoWg.items.length !== quote.lineas.length) {
     throw new Error("Los renglones enviados a WG no coinciden");
   }
-  const { items } = quote.contratoWg;
+  const { items, descuento } = quote.contratoWg;
+  const general = descuento?.porcentaje ?? 0;
+  if (!(general >= 0 && general <= 100) || (general > 0 && !descuento?.cupon)) {
+    throw new Error("Descuento general WG invalido");
+  }
+  let listTotal = 0n;
   quote.lineas.forEach((line, index) => {
     const item = items[index];
     if (typeof line.ivaIncluidoOrigen !== "boolean") throw new Error("Inclusión de IVA WG no informada");
@@ -297,18 +316,26 @@ export function assertWgQuote(value: unknown): asserts value is WgQuote {
       : (sourcePrice * (10000n + rate!) * 2n + 10000n) / 20000n;
     if (units(line.precioUnitarioFinalPesos, 4) !== expectedFinal) throw new Error("El precio final WG no respeta la inclusión de IVA");
     const discount = units(line.descuentoPorcentaje, 2);
-    const scaled =
-      units(item.precio, 4) * BigInt(line.cantidad) * (10000n - discount);
+    // WG aplicaria el general y el del renglon: nunca pueden viajar los dos.
+    if (general > 0 && (line.descuentoOrigen !== "cupon" || Number(line.descuentoPorcentaje) !== general)) {
+      throw new Error("El descuento general WG no representa todos los renglones");
+    }
+    const list = units(item.precio, 4) * BigInt(line.cantidad);
+    listTotal += (list * 2n + 100n) / 200n;
+    const scaled = list * (10000n - discount);
     if (
       item.item !== line.sku ||
       item.cantidad !== line.cantidad ||
       item.precio !== line.precioUnitarioFinalPesos ||
-      item.ajuste !== 0 - Number(line.descuentoPorcentaje) ||
+      item.ajuste !== (general > 0 ? 0 : 0 - Number(line.descuentoPorcentaje)) ||
       (scaled * 2n + 1000000n) / 2000000n !== BigInt(line.subtotalCentavos)
     ) {
       throw new Error("El renglon WG no coincide con su precio, IVA y descuento");
     }
   });
+  if (quote.subtotalListaCentavos !== undefined && quote.subtotalListaCentavos !== listTotal.toString()) {
+    throw new Error("El subtotal sin descuentos WG no coincide");
+  }
   const known = quote.lineas.reduce((sum, line) => {
     if ((line.pesoEstado === "DETERMINADO") !== (line.pesoNetoUnitarioMiligramos !== null)) {
       throw new Error("El peso WG no coincide con su estado");

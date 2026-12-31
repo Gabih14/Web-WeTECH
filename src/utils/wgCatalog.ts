@@ -10,7 +10,7 @@ export interface WgVariant {
 }
 export interface WgProduct {
   fuente: 'WG'; key: string; nombre: string; grupo: string | null; subgrupo: string | null; grupoWeb: string | null;
-  lecturaWg: { observadoEn: string; venceEn: string; compraHabilitada: boolean; presentacion?: boolean; pagoOnline?: boolean; pendientes: string[] };
+  lecturaWg: { observadoEn: string; venceEn: string; compraHabilitada: boolean; presentacion?: boolean; pagoOnline?: boolean; envio?: boolean; cupones?: boolean; pendientes: string[] };
   variantes: WgVariant[];
 }
 // Solo visualizacion; el texto exacto se conserva para la conciliacion posterior.

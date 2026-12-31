@@ -5,6 +5,7 @@ const path = require('node:path');
 const { parseEnv } = require('node:util');
 const { spawn } = require('node:child_process');
 const { createRequire } = require('node:module');
+const { exigirWgPrueba } = require('./corte-wg.cjs');
 const ROOT = path.resolve(__dirname, '..');
 const BACK = ['../api-we-tech-v2', '../Back/api-we-tech-v2'].map(p => path.resolve(ROOT, p))
   .find(p => fs.existsSync(path.join(p, 'package.json'))) ?? path.resolve(ROOT, '../api-we-tech-v2');
@@ -65,6 +66,7 @@ function frontendEnv() {
     VITE_SITE_URL: 'http://127.0.0.1:5173', VITE_CLERK_PUBLISHABLE_KEY: base.CLERK_PUBLISHABLE_KEY };
 }
 async function check(env) {
+  exigirWgPrueba('lectura');
   env ??= sandboxEnv();
   const tienda = env.TIENDA_WG_ACTIVA === 'true';
   let stage = 'CONFIG';
@@ -117,6 +119,7 @@ async function check(env) {
   }
 }
 async function start(kind) {
+  if (kind !== 'frontend') exigirWgPrueba(kind === 'backend-lectura' ? 'lectura' : 'escritura');
   const backend = kind !== 'frontend';
   const cwd = backend ? BACK : ROOT;
   const file = backend ? path.join(BACK,'node_modules/@nestjs/cli/bin/nest.js') : path.join(ROOT,'node_modules/vite/bin/vite.js');
@@ -133,6 +136,7 @@ async function start(kind) {
 // Reenvio TCP fijo para una PC con acceso directo a WG PRUEBA (reemplaza al tunel SSH).
 // Solo escucha en loopback; TLS se valida de punta a punta en el backend.
 function tunel() {
+  exigirWgPrueba('escritura'); // Un reenvio abierto deja pasar cualquier pedido.
   const net = require('node:net');
   const server = net.createServer(local => {
     const remote = net.connect(8443, '192.168.10.50');

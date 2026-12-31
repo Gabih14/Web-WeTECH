@@ -4,6 +4,7 @@ const path=require('node:path');
 const {createRequire}=require('node:module');
 const {sandboxEnv}=require('./wg-local.cjs');
 async function main(){
+  require('./corte-wg.cjs').exigirWgPrueba('lectura');
   const back=path.resolve(__dirname,'../../Back/api-we-tech-v2');
   const req=createRequire(path.join(back,'package.json'));
   req('reflect-metadata');

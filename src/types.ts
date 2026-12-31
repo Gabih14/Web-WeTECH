@@ -109,6 +109,13 @@ export interface ShippingQuote {
   addressFingerprint: string;
   itemId: string;
   costoTotal: number;
+  /** Solo WG: lo que resolvio el servidor. El importe ya incluye el envio gratis. */
+  wg?: {
+    pin: { latitud: number; longitud: number };
+    gratis: boolean;
+    /** Departamento del punto en el mapa; vacio si no se pudo determinar. */
+    departamento: string;
+  };
 }
 
 export type CouponApplicableCategory =

@@ -57,6 +57,8 @@ const sameCartPricingSnapshot = (currentItem: CartItem, freshProduct: Product) =
   return currentItemId === freshItemId && currentPrice === freshPrice
     && currentItem.product.wgCatalog?.compraHabilitada === freshProduct.wgCatalog?.compraHabilitada
     && currentItem.product.wgCatalog?.pagoOnline === freshProduct.wgCatalog?.pagoOnline
+    && currentItem.product.wgCatalog?.envio === freshProduct.wgCatalog?.envio
+    && currentItem.product.wgCatalog?.cupones === freshProduct.wgCatalog?.cupones
     && getVariantStock(currentItem.product, currentItem.color, currentItem.weight)
       === getVariantStock(freshProduct, currentItem.color, currentItem.weight)
     && currentItem.product.category === freshProduct.category

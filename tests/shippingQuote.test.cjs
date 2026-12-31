@@ -30,7 +30,8 @@ test("la equivalencia de cotización tolera mayúsculas y espacios sin afectar o
   assert.equal(resolveShippingDepartment("Otra localidad - San Carlos"), "Otra localidad - San Carlos");
 });
 
-test("la cotización con pin conserva la localidad en Maps y facturación y usa San Carlos para la tarifa", async () => {
+/** Ejecuta la cotizacion real del componente; quoteWgShipping solo existe en pedidos WG. */
+async function quoteFromComponent(quoteWgShipping, mapsPin) {
   const source = fs.readFileSync(path.join(__dirname, "../src/components/checkout/CheckoutAdress.tsx"), "utf8");
   const costSource = source.slice(
     source.indexOf("const calculateShippingCost ="),
@@ -40,13 +41,13 @@ test("la cotización con pin conserva la localidad en Maps y facturación y usa 
     source.indexOf("const fetchDistance ="),
     source.indexOf("// La cotización puede esperar")
   );
-  const { code } = transform(`${costSource}\n${distanceSource}`.replace("import.meta.env.DEV", "false"), {
+  const { code } = transform(`${costSource}\n${distanceSource}`.replace("import.meta.env.DEV", quoteWgShipping ? "true" : "false"), {
     transforms: ["typescript"],
   });
   const destination = {
     ...address,
     city: "La Consulta - San Carlos",
-    pin: { latitud: -33.74, longitud: -69.12 },
+    pin: mapsPin ? undefined : { latitud: -33.74, longitud: -69.12 },
   };
   const noop = () => {};
   let mapsRequest;
@@ -55,7 +56,9 @@ test("la cotización con pin conserva la localidad en Maps y facturación y usa 
   const fetchDistance = vm.runInNewContext(`${code}\nfetchDistance`, {
     API_URL: "https://api.example",
     BEARER_TOKEN: "test",
-    ENABLE_DISTANCE_SIMULATION: false,
+    quoteWgShipping,
+    // En desarrollo NG simula la distancia; un pedido WG siempre consulta la real.
+    ENABLE_DISTANCE_SIMULATION: Boolean(quoteWgShipping),
     ENABLE_SHIPPING_MAP_PREVIEW: true,
     URLSearchParams,
     console: { log: noop, error: noop },
@@ -74,7 +77,7 @@ test("la cotización con pin conserva la localidad en Maps y facturación y usa 
     consumerFetch: async (base, endpoint, { body }) => {
       const url = base + endpoint;
       mapsRequest = { url, body: JSON.parse(body) };
-      return { ok: true, json: async () => ({ distance: "110 km", destinationResolved: "Sarmiento 123" }) };
+      return { ok: true, json: async () => ({ distance: "110 km", destinationResolved: "Sarmiento 123", pin: mapsPin }) };
     },
     apiFetch: async (url) => {
       costRequest = new URL(url, "https://api.example");
@@ -83,6 +86,24 @@ test("la cotización con pin conserva la localidad en Maps y facturación y usa 
   });
 
   await fetchDistance(destination, true);
+  return { mapsRequest, costRequest, shippingQuote, destination };
+}
+
+test("con WG el envio lo cotiza el servidor con el punto del mapa, sin costo NG ni distancia simulada", async () => {
+  const mapsPin = { latitud: -33.7, longitud: -69.1 };
+  const asked = [];
+  const { mapsRequest, costRequest, shippingQuote } = await quoteFromComponent(async (to, pin) => {
+    asked.push([to.city, pin]);
+    return { quote: { costoTotal: 1500 } };
+  }, mapsPin);
+  assert.ok(mapsRequest);
+  assert.equal(costRequest, undefined);
+  assert.deepEqual(asked, [["La Consulta - San Carlos", mapsPin]]);
+  assert.equal(shippingQuote.costoTotal, 1500);
+});
+
+test("la cotización con pin conserva la localidad en Maps y facturación y usa San Carlos para la tarifa", async () => {
+  const { mapsRequest, costRequest, shippingQuote, destination } = await quoteFromComponent();
   assert.equal(mapsRequest.url, "https://api.example/maps/distance");
   assert.equal(mapsRequest.body.city, "La Consulta - San Carlos");
   assert.deepEqual(mapsRequest.body.pin, destination.pin);

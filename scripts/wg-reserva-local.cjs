@@ -33,6 +33,8 @@ const conditionsHash = (quote,alta) => hash({items:alta.items,total:quote.totalC
 const save = (file,value) => fs.writeFileSync(file,json(value));
 
 function profile() {
+  // Lo usan todos los ensayos de reserva y cobro: tambien quedan retirados.
+  require('./corte-wg.cjs').exigirWgPrueba('escritura');
   for (const key of ['NODE_DEBUG','DEBUG','NODE_TLS_REJECT_UNAUTHORIZED']) if (process.env[key]) throw new Error('Quitar debug/TLS inseguro');
   const base = parseEnv(fs.readFileSync(path.join(BACKEND,'.env'),'utf8'));
   // Solo se carga la llave en memoria; no se imprime/copia/persiste el perfil privado.

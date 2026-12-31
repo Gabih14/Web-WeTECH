@@ -15,7 +15,7 @@ import { formatCentavos, type WgCustomer } from "../../utils/wgReservation";
 import { buildWgQuoteRequestFingerprint, type WgQuote } from "../../utils/wgQuote";
 import { fetchStorePurchases } from "../../services/api";
 import { purchaseBlock } from "../../utils/storeStatus";
-import { buildWgStoreRequest, isWgCart, isWgCartReady, isWgOnlinePaymentReady, placeWgOrder, wgStoreMessage } from "../../utils/wgStore";
+import { buildWgStoreRequest, isWgCart, isWgCartReady, isWgOnlinePaymentReady, isWgShippingReady, isWgCouponReady, buildWgDelivery, placeWgOrder, wgStoreMessage } from "../../utils/wgStore";
 import CartModal from "../cart/CartModal";
 import { CouponStatusModal } from "./CouponStatusModal";
 
@@ -64,8 +64,12 @@ import {
 import { buildOrderAddressPayload, normalizeMapsUrl } from "../../utils/orderAddress";
 import {
   buildShippingOrderPayloadFields,
+  buildShippingAddressFingerprint,
   isShippingQuoteCurrent,
+  resolveShippingDepartment,
   type PrefilledShippingAddress,
+  type ShippingAddress,
+  type ShippingPin,
 } from "../../utils/shippingQuote";
 import {
   clearStoredCoupon,
@@ -82,6 +86,7 @@ import {
   getKnownShippingZone,
   getShippingZone,
   loadDeliverySchedule,
+  scheduleCovers,
 } from "../../utils/deliveryEstimate";
 import { getCouponExpiryCopy } from "../../utils/couponPresentation";
 import { isCartItemOutOfStock } from "../../utils/cartPurchase";
@@ -90,6 +95,7 @@ import {
   contactAfterLookup,
   emptyCheckoutContacts,
   emptyCheckoutCustomer,
+  isCompleteContact,
   rejectedExistingContacts,
 } from "../../utils/checkoutContact";
 
@@ -147,10 +153,14 @@ export default function Checkout() {
   const wgMode = isWgCart(items);
   const wgReady = isWgCartReady(items);
   const wgOnline = isWgOnlinePaymentReady(items);
+  const wgShipping = isWgShippingReady(items);
+  const couponsEnabled = !wgMode || isWgCouponReady(items);
   // El presupuesto en pantalla es el que se acepta; vencerse no lo cambia.
   const [wgShownQuote, setWgShownQuote] = useState<WgQuote | null>(null);
   const [wgNotice, setWgNotice] = useState("");
   const [wgAskIva, setWgAskIva] = useState(false);
+  // El telefono guardado llega enmascarado: el repartidor necesita uno completo.
+  const [wgDeliveryPhone, setWgDeliveryPhone] = useState("");
   const [wgIva, setWgIva] = useState<WgCustomer["condicionIva"]>();
   const hasOutOfStockItems = items.some(isCartItemOutOfStock);
   const wholesale = getWholesaleCartState(items);
@@ -237,7 +247,16 @@ export default function Checkout() {
     if (items.length > 0) void refreshPurchaseBlock();
   }, [currentStep, items.length, refreshPurchaseBlock]);
 
-  const wgRequest = wgMode && isCuitValid ? buildWgStoreRequest(items, normalizedFormCuit, paymentMethod) : null;
+  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
+  const wgDelivery = deliveryMethod === "shipping"
+    ? shippingData?.wg && isShippingQuoteCurrent(shippingData, formData)
+      ? buildWgDelivery(formData, shippingData.wg.pin, formData.observaciones)
+      : null
+    : { modo: "pickup" as const };
+  const wgRequest = wgMode && isCuitValid && wgDelivery
+    ? buildWgStoreRequest(items, normalizedFormCuit, paymentMethod, wgDelivery,
+        couponsEnabled ? appliedCoupon?.code : undefined)
+    : null;
   const wgFingerprint = wgRequest ? buildWgQuoteRequestFingerprint(wgRequest) : "";
   const wgRequestRef = useRef(wgRequest);
   wgRequestRef.current = wgRequest;
@@ -261,17 +280,41 @@ export default function Checkout() {
     if (wgReady && wgFingerprint && currentStep === 4) void loadWgQuote();
   }, [currentStep, loadWgQuote, wgFingerprint, wgReady]);
 
+  const quoteWgShipping = async (address: ShippingAddress, pin: ShippingPin) => {
+    const request = buildWgStoreRequest(
+      items, normalizedFormCuit, paymentMethod, buildWgDelivery(address, pin, formData.observaciones)
+    );
+    await wgFlow.requestQuote(request);
+    const { quote, error: quoteError } = wgFlow.getState();
+    if (!quote?.entrega || !wgFlow.quoteMatches(request)) {
+      return { error: {
+        message: wgStoreMessage(quoteError) || "No se pudo calcular el costo de envío.",
+        retryable: quoteError?.code !== "ENVIO_SIN_COBERTURA",
+      } };
+    }
+    return { quote: {
+      distanciaEnvio: quote.entrega.kilometrosTarifarios,
+      provinciaEnvio: "Mendoza",
+      departamentoEnvio: resolveShippingDepartment(address.city),
+      addressFingerprint: buildShippingAddressFingerprint(address),
+      itemId: "ENVIO", // Solo para mostrar: a WG no viaja ningun articulo de envio.
+      costoTotal: Number(quote.envio.costoCentavos) / 100,
+      wg: { pin, gratis: quote.envio.gratuitoPorPeso, departamento: quote.entrega.zona?.departamento ?? "" },
+    } };
+  };
+
   useEffect(() => {
     setWgAskIva(false);
     setWgIva(undefined);
+    setWgDeliveryPhone("");
   }, [normalizedFormCuit]);
 
-  // Alcance conectado con WG: retiro, y pago online solo si la API lo habilita.
+  // Alcance conectado con WG: envio y pago online solo si la API los habilita.
   useEffect(() => {
     if (!wgMode) return;
     if (!wgOnline) setPaymentMethod("transfer");
-    setDeliveryMethod("pickup");
-  }, [wgMode, wgOnline]);
+    if (!wgShipping) setDeliveryMethod("pickup");
+  }, [wgMode, wgOnline, wgShipping]);
 
   // Vaciar el carrito una sola vez por pedido, tambien si se confirmo tras recargar.
   useEffect(() => {
@@ -296,8 +339,12 @@ export default function Checkout() {
       condicionIva: wgIva,
       email: contacts.email.mode === "existing" ? undefined : formData.email,
       telefono: contacts.telefono.mode === "existing" ? undefined : formData.phone,
-      domicilio: `${formData.street} ${formData.addressWithoutNumber ? "s/n" : formData.number}`,
-      localidad: formData.city,
+      // Retiro: sin domicilio. La factura A, que lo exige, no se ofrece en la tienda.
+      ...(deliveryMethod === "shipping" ? {
+        domicilio: `${formData.street} ${formData.addressWithoutNumber ? "s/n" : formData.number}`,
+        localidad: formData.city,
+        provincia: "Mendoza",
+      } : {}),
     } : null;
     setWgNotice("");
     const outcome = await placeWgOrder(wgFlow, {
@@ -305,7 +352,8 @@ export default function Checkout() {
       contact: {
         nombre: documentType === "cuil" ? `${formData.lastName} ${formData.firstName}` : formData.name,
         email: contacts.email.mode === "existing" ? undefined : formData.email,
-        telefono: contacts.telefono.mode === "existing" ? undefined : formData.phone,
+        telefono: contacts.telefono.mode !== "existing" ? formData.phone
+          : deliveryMethod === "shipping" ? wgDeliveryPhone : undefined,
       },
     });
     const { quote, error: orderError, view, totalMismatch } = wgFlow.getState();
@@ -378,7 +426,6 @@ export default function Checkout() {
   const [couponCode, setCouponCode] = useState(() =>
     urlCouponCode || readStoredCoupon(window.sessionStorage)
   );
-  const [appliedCoupon, setAppliedCoupon] = useState<Coupon | null>(null);
   const [appliedCouponValidation, setAppliedCouponValidation] =
     useState<CouponValidationSuccess | null>(null);
   const [couponIssue, setCouponIssue] = useState<{
@@ -488,7 +535,7 @@ export default function Checkout() {
       urlCouponCode || readStoredCoupon(window.sessionStorage);
 
     if (
-      wgMode ||
+      !couponsEnabled ||
       !couponCodeToApply ||
       !isCuitValid ||
       autoAppliedCouponRef.current === couponCodeToApply
@@ -499,7 +546,7 @@ export default function Checkout() {
     autoAppliedCouponRef.current = couponCodeToApply;
     setCouponCode(couponCodeToApply);
     void applyCoupon(couponCodeToApply);
-  }, [applyCoupon, isCuitValid, urlCouponCode, wgMode]);
+  }, [applyCoupon, couponsEnabled, isCuitValid, urlCouponCode]);
 
   const removeCoupon = () => {
     setAppliedCoupon(null);
@@ -575,8 +622,8 @@ export default function Checkout() {
   };
 
   const pricedGroups = React.useMemo(
-    () => calculateCartPricing(items, { paymentMethod, coupon: wgMode ? null : appliedCoupon, facturaTipo }),
-    [items, paymentMethod, appliedCoupon, facturaTipo, wgMode]
+    () => calculateCartPricing(items, { paymentMethod, coupon: couponsEnabled ? appliedCoupon : null, facturaTipo }),
+    [items, paymentMethod, appliedCoupon, facturaTipo, couponsEnabled]
   );
   const effectiveCouponPercentage = getCouponPercentageForPaymentMethod(appliedCoupon, paymentMethod);
   const pricedLines = pricedGroups.flatMap(({ item, lines }) => lines.map((line) => ({ item: { ...item, quantity: line.cantidad }, line })));
@@ -1227,19 +1274,29 @@ export default function Checkout() {
     (sum, item) => sum + item.weight * item.quantity,
     0
   );
+  // Con WG lo decide el servidor, con los pesos que informa WG.
   const isFreeShippingByWeight =
-    deliveryMethod === "shipping" && cartWeightKg >= 10;
+    deliveryMethod === "shipping" && (wgMode
+      ? wgShownQuote?.envio.gratuitoPorPeso ?? shippingData?.wg?.gratis ?? false
+      : cartWeightKg >= 10);
   const shippingTotal = isFreeShippingByWeight
     ? 0
-    : shippingData?.costoTotal || 0;
-  const deliveryEstimate =
-    deliveryMethod === "shipping" && deliverySchedule
-      ? calculateDeliveryEstimate(
-          deliverySchedule.now,
-          getShippingZone(shippingData?.departamentoEnvio || formData.city),
-          deliverySchedule.config
-        )
+    : wgShownQuote
+      ? Number(wgShownQuote.envio.costoCentavos) / 100
+      : shippingData?.costoTotal || 0;
+  // WG: sin zona conocida o sin feriados cargados no se promete una fecha.
+  const deliveryZone = wgMode
+    ? getKnownShippingZone(shippingData?.wg?.departamento ?? "")
+    : getShippingZone(shippingData?.departamentoEnvio || formData.city);
+  const calculatedEstimate =
+    deliveryMethod === "shipping" && deliverySchedule && deliveryZone
+      ? calculateDeliveryEstimate(deliverySchedule.now, deliveryZone, deliverySchedule.config)
       : null;
+  const deliveryEstimate =
+    wgMode && calculatedEstimate && deliverySchedule &&
+      !scheduleCovers(deliverySchedule.config, calculatedEstimate.estimatedDate)
+      ? null
+      : calculatedEstimate;
   const currentOrderAmounts = buildCurrentOrderAmounts();
   const couponDiscount = currentOrderAmounts.descuentoCupon;
   const finalTotal = currentOrderAmounts.total;
@@ -1259,8 +1316,23 @@ export default function Checkout() {
 
   // Con presupuesto WG el resumen se arma desde el total del servidor: es el que se reserva.
   const wgProductsTotal = wgShownQuote ? Number(wgShownQuote.subtotalProductosCentavos) / 100 : null;
-  const summarySubtotal = wgProductsTotal === null ? originalTotal : Math.max(originalTotal, wgProductsTotal);
+  const summarySubtotal = wgProductsTotal === null ? originalTotal
+    : wgShownQuote?.subtotalListaCentavos ? Number(wgShownQuote.subtotalListaCentavos) / 100
+    : Math.max(originalTotal, wgProductsTotal);
+  const summaryCoupon = wgShownQuote
+    ? wgShownQuote.cupon && wgShownQuote.cupon.aplicacion !== "SIN_EFECTO"
+      ? { code: wgShownQuote.cupon.codigo, amount: Number(wgShownQuote.cupon.descuentoCentavos) / 100 }
+      : null
+    : isCouponWinningDiscount && appliedCoupon ? { code: appliedCoupon.code, amount: couponDiscount } : null;
+  // WG factura con centavos: con presupuesto se muestran exactos.
+  const summaryMoney = (value: number) =>
+    wgShownQuote ? formatCentavos(String(Math.round(value * 100))) : `$${formatPrice(value)}`;
   const summaryDiscount = wgProductsTotal === null ? appliedDiscountAmount : summarySubtotal - wgProductsTotal;
+
+  const asksWgDeliveryPhone =
+    wgMode && deliveryMethod === "shipping" && contacts.telefono.mode === "existing";
+  const needsWgDeliveryPhone =
+    asksWgDeliveryPhone && !isCompleteContact("telefono", wgDeliveryPhone);
 
   // Funciones de navegación del wizard
   const canProceedToNextStep = (): boolean => {
@@ -1271,6 +1343,7 @@ export default function Checkout() {
       case 2: // Método de Pago
         return !!paymentMethod;
       case 3: // Entrega
+        if (wgMode && deliveryMethod === "pickup") return true;
         if (
           !formData.street ||
           (!formData.number && !formData.addressWithoutNumber) ||
@@ -1286,7 +1359,8 @@ export default function Checkout() {
         // Si es shipping, debe tener dirección confirmada y costo calculado
         return !!(
           isShippingQuoteCurrent(shippingData, formData) &&
-          confirmedAddress
+          confirmedAddress &&
+          (!wgMode || (shippingData.wg && !needsWgDeliveryPhone))
         );
       case 4: // Resumen
         return true;
@@ -1428,6 +1502,7 @@ export default function Checkout() {
         );
       case 3:
         return (
+          <>
           <CheckoutAdress
             formData={formData}
             handleInputChange={handleInputChange}
@@ -1441,8 +1516,28 @@ export default function Checkout() {
             areCheckoutFieldsDisabled={areEditableCheckoutFieldsDisabled}
             isPrefilledAddressLocked={isPrefilledAddressLocked}
             onEditPrefilledAddress={() => setIsPrefilledAddressLocked(false)}
-            allowShipping={!wgMode}
+            allowShipping={!wgMode || wgShipping}
+            quoteWgShipping={wgMode ? quoteWgShipping : undefined}
           />
+          {asksWgDeliveryPhone && (
+            <label className="mt-4 block rounded-lg bg-white p-6 text-sm font-medium text-gray-700 shadow-md">
+              Teléfono para coordinar la entrega
+              <input
+                type="tel"
+                autoComplete="tel-national"
+                value={wgDeliveryPhone}
+                onChange={(event) => setWgDeliveryPhone(
+                  stripArgentinaMobilePrefix(event.target.value) || normalizePhoneDigits(event.target.value)
+                )}
+                className="mt-1 block w-full rounded-md border-2 border-gray-300 p-2 shadow-sm focus:border-yellow-500 focus:ring-yellow-500"
+                placeholder="Ej: 2615123456"
+              />
+              <span className="mt-1 block text-xs font-normal text-gray-600">
+                Código de área sin 0 y número sin 15. Se usa solo para este pedido.
+              </span>
+            </label>
+          )}
+          </>
         );
       case 4:
         return (
@@ -1647,7 +1742,7 @@ export default function Checkout() {
     }
   };
 
-  const renderCouponBlock = () => wgMode ? null : (
+  const renderCouponBlock = () => !couponsEnabled ? null : (
     <div className="mt-6">
       <div className="flex items-center space-x-2">
         <div className="flex-1">
@@ -1690,11 +1785,14 @@ export default function Checkout() {
       {appliedCoupon && (
         <div className="mt-2 flex items-center justify-between bg-green-50 p-2 rounded-md">
           <span className="text-green-700 text-sm">
-            Cupón <strong className="font-mono">{appliedCoupon.code}</strong> aplicado
-            {appliedCouponValidation?.fechaVencimiento
-              ? ` · ${getCouponExpiryCopy(appliedCouponValidation.fechaVencimiento)}`
-              : ""}
-            {` (${effectiveCouponPercentage}%)`}
+            Cupón <strong className="font-mono">{appliedCoupon.code}</strong>
+            {wgShownQuote?.cupon?.aplicacion === "SIN_EFECTO" ? ": no se usa, ya tenés un descuento igual o mejor" : <>
+              {" "}aplicado
+              {appliedCouponValidation?.fechaVencimiento
+                ? ` · ${getCouponExpiryCopy(appliedCouponValidation.fechaVencimiento)}`
+                : ""}
+              {` (${effectiveCouponPercentage}%)`}
+            </>}
           </span>
           <button
             type="button"
@@ -1829,7 +1927,9 @@ export default function Checkout() {
                     ? "Debes calcular el costo de envío antes de continuar."
                     : deliveryMethod === "shipping" && !confirmedAddress
                       ? "Debes confirmar tu dirección antes de continuar."
-                      : null}
+                      : needsWgDeliveryPhone
+                        ? "Completá un teléfono para coordinar la entrega."
+                        : null}
               </div>
             )}
 
@@ -1940,15 +2040,13 @@ export default function Checkout() {
                   <div className="flex items-center justify-between">
                     <dt className="text-sm text-gray-600">Subtotal</dt>
                     <dd className="text-sm font-medium text-gray-900">
-                      $
-                      {formatPrice(summarySubtotal)}
+                      {summaryMoney(summarySubtotal)}
                     </dd>
                   </div>
                   <div className="flex items-center justify-between">
                     <dt className="text-sm text-gray-600">Envío</dt>
                     <dd className="text-sm font-medium text-gray-900">
-                      $
-                      {formatPrice(shippingTotal)}
+                      {summaryMoney(shippingTotal)}
                     </dd>
                   </div>
                   {isFreeShippingByWeight && (
@@ -1959,8 +2057,7 @@ export default function Checkout() {
                   <div className="flex justify-between items-center mb-2">
                     <span className="text-lg font-medium">Descuento:</span>
                     <span className="text-lg font-bold text-red-500">
-                      -$
-                      {formatPrice(summaryDiscount)}
+                      -{summaryMoney(summaryDiscount)}
                     </span>
                   </div>
                   {paymentMethod === "online" && discount > 0 && (
@@ -1972,12 +2069,11 @@ export default function Checkout() {
                       </span>
                     </div>
                   )}
-                  {isCouponWinningDiscount && appliedCoupon && (
+                  {summaryCoupon && (
                     <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm font-medium text-green-700">Cupón {appliedCoupon.code}:</span>
+                      <span className="text-sm font-medium text-green-700">{wgShownQuote ? "Incluye cupón" : "Cupón"} {summaryCoupon.code}:</span>
                       <span className="text-sm font-bold text-green-700">
-                        -$
-                        {formatPrice(couponDiscount)}
+                        -{summaryMoney(summaryCoupon.amount)}
                       </span>
                     </div>
                   )}

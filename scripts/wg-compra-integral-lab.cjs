@@ -39,6 +39,7 @@ function audit(){
   process.once('exit',()=>{report.fin=new Date().toISOString();write();});return file;
 }
 async function main(){
+  require('./corte-wg.cjs').exigirWgPrueba('escritura');
   const command=process.argv[2];assert(['plan','ejecutar','recuperar'].includes(command),'Usar plan o una ejecucion expresamente autorizada');
   const s=JSON.parse(fs.readFileSync(stateFile,'utf8'));checkCase(s);
   if(command==='plan'){

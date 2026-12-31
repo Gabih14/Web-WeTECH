@@ -10,6 +10,7 @@ import {
   resolveShippingDepartment,
   type PrefilledShippingAddress,
   type ShippingAddress,
+  type ShippingPin,
 } from "../../utils/shippingQuote";
 import { normalizeMapsUrl } from "../../utils/orderAddress";
 import {
@@ -33,6 +34,11 @@ type Props = {
   isPrefilledAddressLocked: boolean;
   onEditPrefilledAddress: () => void;
   allowShipping?: boolean;
+  /** Pedidos WG: el servidor calcula el envio con la direccion y el punto del mapa. */
+  quoteWgShipping?: (
+    address: ShippingAddress,
+    pin: ShippingPin
+  ) => Promise<{ quote: ShippingQuote; error?: never } | { quote?: never; error: ShippingError }>;
 };
 
 type DistanceResponse = {
@@ -40,6 +46,7 @@ type DistanceResponse = {
   duration?: string;
   destinationResolved?: string;
   originResolved?: string;
+  pin?: ShippingPin;
   raw?: {
     distance?: {
       text: string;
@@ -68,6 +75,7 @@ type ShippingError = {
 type MapSelection = {
   address: string;
   distanceKm: number;
+  pin: ShippingPin;
 };
 
 type LatLngLiteral = {
@@ -373,6 +381,7 @@ const GoogleMapPicker = ({
           onLocationChangeRef.current({
             address: results[0].formatted_address,
             distanceKm,
+            pin: { latitud: position.lat, longitud: position.lng },
           });
         } catch (error) {
           console.error("No se pudo procesar la ubicacion");
@@ -483,6 +492,7 @@ export const CheckoutAdress = ({
   isPrefilledAddressLocked,
   onEditPrefilledAddress,
   allowShipping = true,
+  quoteWgShipping,
 }: Props) => {
 
   const [showShippingInfo, setShowShippingInfo] = useState(false);
@@ -490,6 +500,7 @@ export const CheckoutAdress = ({
   const [shippingError, setShippingError] = useState<ShippingError | null>(null);
   const [pendingResolvedAddress, setPendingResolvedAddress] = useState<string | null>(null);
   const [pendingDistance, setPendingDistance] = useState<number | null>(null);
+  const [pendingPin, setPendingPin] = useState<ShippingPin | null>(null);
   const [isManualMapEnabled, setIsManualMapEnabled] = useState(false);
   const streetInputRef = useRef<HTMLInputElement>(null);
   const manualMapSectionRef = useRef<HTMLDivElement>(null);
@@ -509,8 +520,14 @@ export const CheckoutAdress = ({
   // Función para calcular el costo de envío
   const calculateShippingCost = async (
     distance: number,
-    address: ShippingAddress
+    address: ShippingAddress,
+    pin: ShippingPin | null | undefined
   ): Promise<{ quote: ShippingQuote; error?: never } | { quote?: never; error: ShippingError }> => {
+    if (quoteWgShipping) {
+      return pin
+        ? quoteWgShipping(address, pin)
+        : { error: { message: "No pudimos ubicar la dirección en el mapa. Revisala e intentá de nuevo.", retryable: true } };
+    }
     try {
       // Redondear la distancia al entero más cercano para el endpoint
       const roundedDistance = Math.round(distance);
@@ -588,6 +605,7 @@ export const CheckoutAdress = ({
     setCalculatingShipping(false);
     setPendingResolvedAddress(null);
     setPendingDistance(null);
+    setPendingPin(null);
     setIsManualMapEnabled(false);
     setConfirmedAddress(null);
     setShippingData(null);
@@ -614,6 +632,7 @@ export const CheckoutAdress = ({
       setIsManualMapEnabled(true);
       setPendingResolvedAddress(selection.address);
       setPendingDistance(selection.distanceKm);
+      setPendingPin(selection.pin);
     },
     [setConfirmedAddress, setShippingData]
   );
@@ -680,13 +699,14 @@ export const CheckoutAdress = ({
     setShippingError(null);
 
     try {
-      const { quote: shippingInfo, error } = await calculateShippingCost(pendingDistance, formData);
+      const { quote: shippingInfo, error } = await calculateShippingCost(pendingDistance, formData, pendingPin);
       if (!isCurrentRequest()) return;
       if (shippingInfo) {
         setConfirmedAddress(pendingResolvedAddress);
         setShippingData(shippingInfo);
         setPendingResolvedAddress(null);
         setPendingDistance(null);
+        setPendingPin(null);
         setIsManualMapEnabled(false);
       } else {
         setShippingError(error);
@@ -727,7 +747,7 @@ export const CheckoutAdress = ({
       let data: DistanceResponse;
 
       // Simulación en desarrollo
-      if (ENABLE_DISTANCE_SIMULATION && import.meta.env.DEV) {
+      if (ENABLE_DISTANCE_SIMULATION && import.meta.env.DEV && !quoteWgShipping) {
           // Simular respuesta de la API
           data = {
             distance: "11 km",
@@ -806,6 +826,7 @@ export const CheckoutAdress = ({
         if (ENABLE_SHIPPING_MAP_PREVIEW && !useSavedLocation) {
           setPendingResolvedAddress(data.destinationResolved);
           setPendingDistance(previewDistanceValue);
+          setPendingPin(address.pin ?? data.pin ?? null);
           return;
         }
 
@@ -821,7 +842,9 @@ export const CheckoutAdress = ({
 
         setIsManualMapEnabled(false);
 
-        const { quote: shippingInfo, error } = await calculateShippingCost(previewDistanceValue, address);
+        const { quote: shippingInfo, error } = await calculateShippingCost(
+          previewDistanceValue, address, address.pin ?? data.pin
+        );
         if (!isCurrentRequest()) return;
         if (shippingInfo) {
           setConfirmedAddress(data.destinationResolved);
@@ -952,7 +975,8 @@ export const CheckoutAdress = ({
           </div>
         )}
 
-        <div className="space-y-4">
+        {/* Con WG, retirar no necesita domicilio. */}
+        {(!quoteWgShipping || deliveryMethod === "shipping") && <div className="space-y-4">
           <p className="text-sm text-gray-600 bg-blue-50 p-3 rounded-md border border-blue-100">
             <MapPin className="inline-block h-4 w-4 mr-1 text-blue-500" />
             Completá tu dirección para que podamos registrar correctamente el pedido.
@@ -1367,7 +1391,7 @@ export const CheckoutAdress = ({
               </div>
             </div>
           )}
-        </div>
+        </div>}
       </div>
     </div>
   );

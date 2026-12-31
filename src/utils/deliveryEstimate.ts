@@ -248,6 +248,10 @@ export const calculateDeliveryEstimate = (
   return buildEstimate(zone, today, estimated, explanation, false);
 };
 
+/** Sin los feriados del anio cargados no se puede prometer una fecha. */
+export const scheduleCovers = (config: DeliveryScheduleConfig, date: string) =>
+  config.holidays.some((holiday) => holiday.startsWith(date.slice(0, 5)));
+
 export const getMendozaToday = (now: Date) => {
   const local = zonedParts(now);
   return dateKey(local.year, local.month, local.day);

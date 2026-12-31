@@ -190,3 +190,120 @@ test("pago online: solo si la API lo habilita, y el pedido se sigue consultando 
   assert.equal(awaitingWgPayment(view("REVISION", null, { seguimiento: { estado: "PAGADO", comprobante: null } })), false);
   assert.equal(awaitingWgPayment(view("REVISION", null, { pedidoId: null })), false);
 });
+
+const address = { street: "San Martín", number: "100", addressWithoutNumber: false, city: "Godoy Cruz", postalCode: "5501" };
+const { buildWgDelivery, isWgShippingReady } = require("../src/utils/wgStore.ts");
+const { classifyWgError } = require("../src/utils/wgReservation.ts");
+const { compareWgQuotes } = require("../src/utils/wgQuote.ts");
+const pin = { latitud: -32.92861234567, longitud: -68.84 };
+
+test("el envio solo se ofrece si la API lo informa en todo el carrito", () => {
+  const item = (envio) => line({ id: "a", wgCatalog: { compraHabilitada: true, variantes: [], ...(envio ? { envio } : {}) } });
+  assert.equal(isWgShippingReady([item(true)]), true);
+  assert.equal(isWgShippingReady([item(true), item(false)]), false);
+  assert.equal(isWgShippingReady([]), false);
+});
+
+test("la solicitud de envio lleva direccion y punto, nunca kilometros ni importes", () => {
+  const entrega = buildWgDelivery(address, pin, "  Portón\n azul ");
+  assert.deepEqual(entrega, { modo: "shipping", revision: 1, pin: { latitud: "-32.9286123", longitud: "-68.84" },
+    direccion: { calle: "San Martín", numero: "100", sinNumero: false, localidad: "Godoy Cruz", departamento: "Godoy Cruz",
+      provincia: "Mendoza", pais: "AR", codigoPostal: "5501", referencia: "Portón azul" } });
+  assert.equal(buildWgDelivery({ ...address, addressWithoutNumber: true, number: "" }, pin).direccion.numero, null);
+  assert.ok(buildWgDelivery(address, pin, "x".repeat(500)).direccion.referencia.length <= 200);
+  assert.deepEqual(buildWgStoreRequest([], CUIT).entrega, { modo: "pickup" });
+});
+
+test("con envio confirma el total del servidor y vuelve a mostrar si cambia la tarifa", async () => {
+  const items = [line(wgVariantProducts(catalog([variant("SKU-1")])[0])[0], 2)];
+  const request = buildWgStoreRequest(items, CUIT, "transfer", buildWgDelivery(address, pin));
+  const ok = setup();
+  await ok.flow.requestQuote(request);
+  const shown = ok.flow.getState().quote;
+  assert.equal(shown.totalCentavos, String(BigInt(shown.subtotalProductosCentavos) + 150000n));
+  assert.equal(await placeWgOrder(ok.flow, { request, shown, customer: null, now: () => ok.clock.now }), "enviado");
+  assert.equal(ok.calls.confirm[0].body.solicitud.entrega.modo, "shipping");
+
+  // Vencio mientras se revisaba y la tarifa es otra: no se confirma sin mostrarla.
+  const other = setup();
+  await other.flow.requestQuote(request);
+  const old = other.flow.getState().quote;
+  other.clock.now = new Date(T0.getTime() + 60000);
+  other.change((q) => ({ ...q, totalCentavos: String(BigInt(q.totalCentavos) + 100n), envio: { ...q.envio, tarifaBaseCentavos: "150100", costoCentavos: "150100", costo: "1501.00" }, contratoWg: { ...q.contratoWg, envio: { costo: "1501.00" } } }));
+  assert.equal(await placeWgOrder(other.flow, { request, shown: old, customer: null, now: () => other.clock.now }), "cambio");
+  assert.equal(other.calls.confirm.length, 0);
+  assert.ok(compareWgQuotes(old, other.flow.getState().quote).some((c) => c.concepto === "Envío"));
+});
+
+test("los problemas de envio se explican y no dejan una compra en duda", () => {
+  const message = (status, code) => wgStoreMessage(classifyWgError(Object.assign(new Error("x"), { status, code })));
+  assert.match(message(422, "ENVIO_SIN_COBERTURA"), /no hacemos envíos/);
+  assert.match(message(422, "DIRECCION_NO_COINCIDE"), /punto del mapa/);
+  assert.match(message(503, "DISTANCIA_NO_VERIFICABLE"), /calcular el envío/);
+  assert.match(message(503, "ENVIO_TARIFA_NO_DISPONIBLE"), /calcular el envío/);
+});
+
+const { isWgCouponReady } = require("../src/utils/wgStore.ts");
+const { assertWgQuote, acceptWgQuote } = require("../src/utils/wgQuote.ts");
+
+/** Presupuesto del servidor con un cupon del 12,5 % como unico descuento. */
+const withCoupon = (quote, codigo = "FICTICIO") => {
+  const line = quote.lineas[0];
+  const units = BigInt(line.precioUnitarioFinalPesos.replace(".", "").padEnd(line.precioUnitarioFinalPesos.split(".")[0].length + 4, "0")) * BigInt(line.cantidad);
+  const list = (units * 2n + 100n) / 200n, net = (units * 8750n * 2n + 1000000n) / 2000000n;
+  return { ...quote, lineas: [{ ...line, descuentoPorcentaje: "12.50", descuentoOrigen: "cupon", subtotalCentavos: net.toString() }],
+    cupon: { codigo, porcentaje: "12.50", aplicacion: "TOTAL", descuentoCentavos: (list - net).toString() },
+    subtotalListaCentavos: list.toString(), subtotalProductosCentavos: net.toString(),
+    totalCentavos: (net + BigInt(quote.envio.costoCentavos)).toString(),
+    contratoWg: { ...quote.contratoWg, items: [{ ...quote.contratoWg.items[0], ajuste: 0 }], descuento: { porcentaje: 12.5, cupon: codigo } } };
+};
+
+test("el cupon viaja solo como codigo y solo si la API lo admite", () => {
+  const product = (cupones) => ({ ...wgVariantProducts(catalog([variant("SKU-1")])[0])[0], wgCatalog: { cupones } });
+  assert.equal(isWgCouponReady([line(product(true))]), true);
+  assert.equal(isWgCouponReady([line(product(true)), line(product(undefined))]), false);
+  const items = [line(wgVariantProducts(catalog([variant("SKU-1")])[0])[0])];
+  const request = buildWgStoreRequest(items, CUIT, "transfer", { modo: "pickup" }, "FICTICIO");
+  assert.equal(request.codigoCupon, "FICTICIO");
+  assert.ok(!/porcentaje|descuento|importe/.test(JSON.stringify(request)));
+  assert.equal("codigoCupon" in buildWgStoreRequest(items, CUIT), false);
+});
+
+test("descuento general y ajuste por renglon nunca juntos", async () => {
+  const t = setup();
+  await t.flow.requestQuote(t.request);
+  const quote = withCoupon(t.flow.getState().quote);
+  assert.doesNotThrow(() => assertWgQuote(quote));
+  const items = [{ ...quote.contratoWg.items[0], ajuste: -12.5 }];
+  assert.throws(() => assertWgQuote({ ...quote, contratoWg: { ...quote.contratoWg, items } }));
+  assert.throws(() => assertWgQuote({ ...quote, contratoWg: { ...quote.contratoWg, descuento: { porcentaje: 50, cupon: "FICTICIO" } } }));
+  assert.throws(() => assertWgQuote({ ...quote, contratoWg: { ...quote.contratoWg, descuento: { porcentaje: 12.5, cupon: null } } }));
+  assert.throws(() => assertWgQuote({ ...quote, contratoWg: { ...quote.contratoWg, descuento: { porcentaje: 0, cupon: null } } }));
+  assert.throws(() => assertWgQuote({ ...quote, subtotalListaCentavos: "1" }));
+  assert.throws(() => acceptWgQuote(quote, { ...t.request, codigoCupon: "OTRO" }, T0));
+});
+
+test("confirma con cupon el total mostrado; quitarlo exige otro presupuesto", async () => {
+  const t = setup();
+  t.change((quote) => withCoupon(quote));
+  const request = { ...t.request, codigoCupon: "FICTICIO" };
+  await t.flow.requestQuote(request);
+  const shown = t.flow.getState().quote;
+  assert.equal(t.flow.quoteMatches(t.request), false);
+  t.change((quote) => quote);
+  assert.equal(await placeWgOrder(t.flow, { request: t.request, shown, customer: null, now: () => t.clock.now }), "cambio");
+  t.change((quote) => withCoupon(quote));
+  assert.equal(await placeWgOrder(t.flow, { request, shown, customer: null, now: () => t.clock.now }), "enviado");
+  assert.equal(t.calls.confirm.length, 1);
+  assert.equal(t.calls.confirm[0].body.solicitud.codigoCupon, "FICTICIO");
+  assert.equal(t.flow.getState().view.totalCentavos, shown.totalCentavos);
+});
+
+test("los rechazos del cupon se explican y no dejan una compra a medias", () => {
+  const error = (status, code) => classifyWgError(Object.assign(new Error("x"), { status, code }));
+  assert.match(wgStoreMessage(error(422, "COUPON_EXPIRED")), /venci/);
+  assert.match(wgStoreMessage(error(422, "COUPON_NOT_FOUND")), /no existe/);
+  assert.match(wgStoreMessage(error(422, "COUPON_NOT_AVAILABLE")), /no se puede usar/);
+  assert.equal(error(422, "COUPON_EXPIRED").keepKey, false);
+  assert.match(wgStoreMessage(error(503, "CUPON_NO_VERIFICABLE")), /verificar el cup/);
+});

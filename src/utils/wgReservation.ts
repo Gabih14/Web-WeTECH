@@ -291,6 +291,9 @@ const BY_CODE: Record<string, WgErrorKind> = {
   AMBITO_REQUERIDO: "sesion",
   INTENTO_NO_DISPONIBLE: "no_encontrado",
   COTIZACION_NO_DISPONIBLE: "no_encontrado",
+  DISTANCIA_NO_VERIFICABLE: "configuracion",
+  ENVIO_TARIFA_NO_DISPONIBLE: "configuracion",
+  CUPON_NO_VERIFICABLE: "configuracion",
 };
 
 const KEEP_KEY: WgErrorKind[] = [
@@ -334,7 +337,7 @@ export function classifyWgError(error: unknown): WgFlowError {
     message: messages[kind] + extra,
     keepKey: KEEP_KEY.includes(kind),
     ...(intentoId && ["recuperable", "revision"].includes(kind) ? { intentoId } : {}),
-    ...(kind === "invalida" && err.code && /^(CLIENTE_|SKU_NO_COTIZABLE$)/.test(err.code) ? { code: err.code } : {}),
+    ...(["invalida", "configuracion"].includes(kind) && err.code && /^(CLIENTE_|COUPON_|CUPON_|ENVIO_|DIRECCION_|DISTANCIA_|SKU_NO_COTIZABLE$)/.test(err.code) ? { code: err.code } : {}),
   };
 }
 

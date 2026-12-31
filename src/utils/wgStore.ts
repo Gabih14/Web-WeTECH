@@ -1,5 +1,6 @@
 import type { CartItem } from "../types";
 import { getVariantItemId } from "./pricing";
+import { resolveShippingDepartment, type ShippingAddress, type ShippingPin } from "./shippingQuote";
 import { compareWgQuotes, type WgQuote, type WgQuoteRequest } from "./wgQuote";
 import type { WgCheckoutFlow, WgContact, WgCustomer, WgFlowError, WgStorage } from "./wgReservation";
 
@@ -18,10 +19,50 @@ export const isWgCartReady = (items: CartItem[]) =>
 export const isWgOnlinePaymentReady = (items: CartItem[]) =>
   items.length > 0 && items.every((item) => item.product.wgCatalog?.pagoOnline === true);
 
+/** La API informa si ademas de retiro hay envio a domicilio. */
+export const isWgShippingReady = (items: CartItem[]) =>
+  items.length > 0 && items.every((item) => item.product.wgCatalog?.envio === true);
+
+/** La API informa si acepta codigos de cupon. */
+export const isWgCouponReady = (items: CartItem[]) =>
+  items.length > 0 && items.every((item) => item.product.wgCatalog?.cupones === true);
+
+/**
+ * Direccion y punto elegidos por la persona. No lleva kilometros, zona ni importe: el
+ * servidor los calcula y define el precio.
+ */
+export function buildWgDelivery(
+  address: ShippingAddress,
+  pin: ShippingPin,
+  notes = ""
+): Extract<WgQuoteRequest["entrega"], { modo: "shipping" }> {
+  const coordinate = (value: number) => Number(value.toFixed(7)).toString();
+  const referencia = notes.replace(/\s+/g, " ").trim().slice(0, 200).trim();
+  return {
+    modo: "shipping",
+    revision: 1,
+    pin: { latitud: coordinate(pin.latitud), longitud: coordinate(pin.longitud) },
+    direccion: {
+      calle: address.street,
+      numero: address.addressWithoutNumber ? null : address.number,
+      sinNumero: address.addressWithoutNumber,
+      localidad: address.city,
+      departamento: resolveShippingDepartment(address.city),
+      provincia: "Mendoza",
+      pais: "AR",
+      codigoPostal: address.postalCode.trim() || null,
+      ...(referencia ? { referencia } : {}),
+    },
+  };
+}
+
 export function buildWgStoreRequest(
   items: CartItem[],
   cuit: string,
-  medio: WgQuoteRequest["medio"] = "transfer"
+  medio: WgQuoteRequest["medio"] = "transfer",
+  entrega: WgQuoteRequest["entrega"] = { modo: "pickup" },
+  /** Solo el codigo: el porcentaje y el importe los define el servidor. */
+  codigoCupon?: string
 ): WgQuoteRequest {
   const quantities = new Map<string, number>();
   for (const item of items) {
@@ -35,7 +76,8 @@ export function buildWgStoreRequest(
     medio,
     factura: "X",
     documento: { tipo: "CUIT", numero: cuit },
-    entrega: { modo: "pickup" },
+    entrega,
+    ...(codigoCupon ? { codigoCupon } : {}),
   };
 }
 
@@ -92,12 +134,26 @@ export async function placeWgOrder(
   return flow.locked ? "enviado" : "error";
 }
 
+const COUPON_MESSAGES: Record<string, string> = {
+  COUPON_NOT_FOUND: "El cupón no existe o ya no está activo.",
+  COUPON_EXPIRED: "El cupón venció.",
+  COUPON_ALREADY_USED: "El cupón ya fue usado.",
+  COUPON_OWNER_MISMATCH: "El cupón corresponde a otro CUIT/CUIL.",
+  COUPON_NOT_APPLICABLE: "El cupón no corresponde a los productos del carrito.",
+};
+
 /** Textos para quien compra, sin detalles internos. */
 export function wgStoreMessage(error: WgFlowError | null): string {
   if (!error) return "";
   if (error.code?.startsWith("CLIENTE_CUIT")) return "Revisá el CUIT/CUIL ingresado.";
   if (error.code?.startsWith("CLIENTE_IVA")) return "La condición de IVA no coincide con la registrada para ese CUIT. Revisala.";
   if (error.code === "SKU_NO_COTIZABLE") return "Un producto del carrito se quedó sin stock suficiente. Revisá las cantidades.";
+  if (error.code?.startsWith("COUPON_")) return `${COUPON_MESSAGES[error.code] ?? "El cupón no se puede usar en esta compra."} Quitalo o probá con otro para continuar.`;
+  if (error.code === "CUPON_NO_VERIFICABLE") return "No pudimos verificar el cupón en este momento. Probá de nuevo o quitalo para continuar.";
+  if (error.code === "ENVIO_SIN_COBERTURA") return "Todavía no hacemos envíos a esa dirección. Podés retirar en el local.";
+  if (error.code === "DIRECCION_NO_COINCIDE") return "La dirección escrita no coincide con el punto del mapa. Corregí la calle y la ciudad, o mové el punto.";
+  if (error.code === "DISTANCIA_NO_VERIFICABLE" || error.code === "ENVIO_TARIFA_NO_DISPONIBLE")
+    return "No pudimos calcular el envío en este momento. Probá de nuevo en unos minutos o elegí retiro en el local.";
   switch (error.kind) {
     case "vencida":
     case "modificada":
